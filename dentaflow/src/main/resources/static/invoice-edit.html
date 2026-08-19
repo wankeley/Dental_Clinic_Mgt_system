@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Michigan Dental Clinic System — Edit Invoice" />
+        <title>Michigan Dental Clinic System — Edit Invoice</title>
+        <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+        <link rel="stylesheet" href="/css/styles.css" />
+        <style>
+            .invoice-viewer {
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: var(--space-xl);
+                align-items: start;
+            }
+
+            @media (max-width: 1024px) {
+                .invoice-viewer {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            .inv-section {
+                background: var(--bg-card);
+                border-radius: var(--radius-lg);
+                border: 1px solid rgba(0, 0, 0, 0.06);
+                padding: var(--space-xl);
+                margin-bottom: var(--space-xl);
+            }
+
+            .inv-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: var(--space-xl);
+                padding-bottom: var(--space-lg);
+                border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            }
+
+            .inv-logo {
+                font-size: 1.5rem;
+                font-weight: 800;
+                color: var(--primary);
+                letter-spacing: -0.5px;
+            }
+
+            .inv-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: var(--space-lg);
+            }
+
+            .inv-table th {
+                text-align: left;
+                padding: 12px;
+                font-size: 0.8rem;
+                color: var(--text-secondary);
+                border-bottom: 2px solid rgba(0, 0, 0, 0.06);
+            }
+
+            .inv-table td {
+                padding: 12px;
+                border-bottom: 1px dashed rgba(0, 0, 0, 0.04);
+            }
+
+            .inv-table .num-col {
+                text-align: right;
+                width: 120px;
+            }
+
+            .inv-summary {
+                margin-top: var(--space-xl);
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            .inv-summary-box {
+                width: 300px;
+                background: #FFFFFF;
+                padding: var(--space-lg);
+                border-radius: var(--radius-md);
+                border: 1px solid rgba(0, 0, 0, 0.06);
+            }
+
+            .inv-summary-row {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 12px;
+                font-size: 0.95rem;
+            }
+
+            .inv-summary-row.total {
+                font-size: 1.2rem;
+                font-weight: 800;
+                border-top: 1px solid rgba(0, 0, 0, 0.1);
+                padding-top: 12px;
+                margin-top: 4px;
+                margin-bottom: 0;
+                color: var(--primary);
+            }
+
+            .form-section {
+                background: var(--bg-card);
+                border-radius: var(--radius-lg);
+                border: 1px solid rgba(0, 0, 0, 0.06);
+                padding: var(--space-lg);
+                margin-bottom: var(--space-md);
+            }
+
+            .form-section h3 {
+                font-size: 0.95rem;
+                font-weight: 700;
+                margin-bottom: var(--space-md);
+                color: var(--text-primary);
+            }
+
+            .status-badge {
+                display: inline-block;
+                padding: 4px 12px;
+                border-radius: 20px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+
+            .status-badge.draft {
+                background: var(--bg-secondary);
+                color: var(--text-secondary);
+            }
+
+            .status-badge.pending {
+                background: #ffebee;
+                color: #d32f2f;
+            }
+
+            .status-badge.sent {
+                background: #ffebee;
+                color: #d32f2f;
+            }
+
+            .status-badge.partial {
+                background: #fff3e0;
+                color: #f57c00;
+            }
+
+            .status-badge.paid {
+                background: #e8f5e9;
+                color: #388e3c;
+            }
+
+            .status-badge.cancelled {
+                background: var(--bg-secondary);
+                color: var(--text-secondary);
+            }
+
+            .read-only-field {
+                background: #FFFFFF;
+                border: 1px solid rgba(0, 0, 0, 0.08);
+                border-radius: var(--radius-sm);
+                padding: 12px;
+                margin-bottom: var(--space-md);
+            }
+
+            .read-only-label {
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                margin-bottom: 6px;
+                display: block;
+            }
+
+            .read-only-value {
+                font-size: 1rem;
+                font-weight: 600;
+                color: var(--text-primary);
+            }
+
+            .action-buttons {
+                display: flex;
+                gap: var(--space-md);
+                margin-top: var(--space-lg);
+            }
+
+            .loading {
+                display: none;
+                text-align: center;
+                padding: var(--space-xl);
+                color: var(--text-secondary);
+            }
+
+            .loading.show {
+                display: block;
+            }
+
+            .error-message {
+                background: #ffebee;
+                border: 1px solid #ef5350;
+                color: #c62828;
+                padding: var(--space-md);
+                border-radius: var(--radius-sm);
+                margin-bottom: var(--space-lg);
+                display: none;
+            }
+
+            .error-message.show {
+                display: block;
+            }
+
+            /* ── Thermal Printer Receipt Styles ── */
+            @media print {
+                @page {
+                    size: 80mm auto;
+                    margin: 2mm;
+                }
+
+                * {
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                    color-adjust: exact !important;
+                }
+
+                html, body {
+                    width: 80mm !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    font-size: 10px !important;
+                    background: white !important;
+                    color: black !important;
+                }
+
+                .app-layout {
+                    display: block !important;
+                }
+
+                .sidebar, .top-header, .invoice-viewer > div:last-child,
+                #printBtn, #saveBtn, #backBtn {
+                    display: none !important;
+                }
+
+                .main-content {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                }
+
+                .page-content {
+                    max-width: 100% !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+
+                .invoice-viewer {
+                    display: block !important;
+                    grid-template-columns: 1fr !important;
+                }
+
+                .inv-section {
+                    border: none !important;
+                    box-shadow: none !important;
+                    padding: 2mm !important;
+                    margin: 0 !important;
+                    border-radius: 0 !important;
+                }
+
+                .inv-header {
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    text-align: center !important;
+                    padding-bottom: 2mm !important;
+                    margin-bottom: 2mm !important;
+                    border-bottom: 1px dashed #000 !important;
+                }
+
+                .inv-logo {
+                    font-size: 14px !important;
+                    margin-bottom: 2px !important;
+                }
+                
+                /* Preserve logo icon styling in print */
+                .inv-logo[style*="background"] {
+                    background: white !important;
+                    color: var(--primary) !important;
+                }
+
+                .inv-header > div:first-child div[style] {
+                    font-size: 8px !important;
+                    color: #333 !important;
+                    text-align: center !important;
+                }
+
+                .inv-header > div:last-child {
+                    text-align: center !important;
+                    margin-top: 2mm !important;
+                }
+
+                .inv-header h2 {
+                    font-size: 16px !important;
+                    color: #000 !important;
+                }
+
+                .inv-header > div:last-child > div {
+                    font-size: 10px !important;
+                    color: #000 !important;
+                }
+
+                /* Bill To / Dates section */
+                .inv-section > div:nth-child(2) {
+                    flex-direction: column !important;
+                    gap: 2mm !important;
+                    margin-bottom: 2mm !important;
+                }
+
+                .inv-section > div:nth-child(2) label {
+                    font-size: 8px !important;
+                }
+
+                .inv-section > div:nth-child(2) div {
+                    font-size: 9px !important;
+                }
+
+                /* Line items table */
+                .inv-table {
+                    margin-top: 1mm !important;
+                    font-size: 9px !important;
+                }
+
+                .inv-table th {
+                    font-size: 8px !important;
+                    padding: 2px 4px !important;
+                    border-bottom: 1px solid #000 !important;
+                }
+
+                .inv-table td {
+                    padding: 3px 4px !important;
+                    border-bottom: 1px dotted #999 !important;
+                    font-size: 9px !important;
+                }
+
+                .inv-table .num-col {
+                    width: auto !important;
+                }
+
+                /* Summary section */
+                .inv-summary {
+                    margin-top: 2mm !important;
+                    justify-content: stretch !important;
+                }
+
+                .inv-summary-box {
+                    width: 100% !important;
+                    padding: 2mm !important;
+                    background: transparent !important;
+                    border-top: 1px dashed #000 !important;
+                    border-radius: 0 !important;
+                }
+
+                .inv-summary-row {
+                    font-size: 9px !important;
+                    margin-bottom: 2px !important;
+                }
+
+                .inv-summary-row.total {
+                    font-size: 12px !important;
+                    border-top: 1px solid #000 !important;
+                    padding-top: 2mm !important;
+                    color: #000 !important;
+                }
+
+                /* Balance Due */
+                .inv-summary-row:last-child span {
+                    color: #000 !important;
+                }
+
+                /* Notes section */
+                .inv-section > div:last-child {
+                    margin-top: 2mm !important;
+                }
+
+                .inv-section > div:last-child label {
+                    font-size: 8px !important;
+                }
+
+                .read-only-field {
+                    border: none !important;
+                    padding: 1mm !important;
+                    font-size: 8px !important;
+                    background: transparent !important;
+                }
+
+                /* Add footer info */
+                .inv-section::after {
+                    content: '————————————————\AThanks for visiting DentaFlow!\AGod bless you 🙏';
+                    display: block;
+                    text-align: center;
+                    font-size: 8px;
+                    margin-top: 3mm;
+                    padding-top: 2mm;
+                    white-space: pre-line;
+                    color: #333;
+                }
+            }
+        </style>
+    	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+    <body>
+        <div class="app-layout">
+            <aside class="sidebar collapsed" id="sidebar"></aside>
+
+            <div class="main-content">
+                <header class="top-header">
+                    <div class="top-header__left">
+                        <button class="top-header__toggle" id="sidebarToggle">
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <line x1="3" y1="12" x2="21" y2="12" />
+                                <line x1="3" y1="6" x2="21" y2="6" />
+                                <line x1="3" y1="18" x2="21" y2="18" />
+                            </svg>
+                        </button>
+                        <div class="top-header__breadcrumb">
+                            Finance / Billing /
+                            <span id="breadcrumbInvoice">Invoice</span>
+                        </div>
+                    </div>
+                    <div class="top-header__right">
+                        <button class="btn btn-secondary" id="backBtn">
+                            ← Back to Billing
+                        </button>
+                        <button
+                            class="btn btn-secondary"
+                            id="printBtn"
+                            onclick="invoiceEdit.printInvoice()"
+                            style="display: none"
+                        >
+                            🖨️ Print Invoice
+                        </button>
+                        <button
+                            class="btn btn-primary"
+                            id="saveBtn"
+                            style="display: none"
+                        >
+                            Save Changes
+                        </button>
+                    </div>
+                </header>
+
+                <div
+                    class="page-content"
+                    style="max-width: 1400px; margin: 0 auto"
+                >
+                    <div class="loading show" id="loadingSpinner">
+                        <div>Loading invoice...</div>
+                    </div>
+
+                    <div id="invoiceContainer" style="display: none">
+                        <div class="error-message" id="errorMessage"></div>
+
+                        <div class="invoice-viewer">
+                            <!-- Left: Invoice Preview -->
+                            <div class="inv-section">
+                                <div class="inv-header">
+                                    <div style="display: flex; align-items: center; gap: 16px;">
+                                        <div class="inv-logo" style="display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: white; border-radius: 12px; overflow: hidden; padding: 4px;">
+                                            <img src="/components/michigan logo.png" alt="Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                                        </div>
+                                        <div>
+                                            <div class="inv-logo" style="font-size: 1.4rem; font-weight: 800; color: #0f172a;">Michigan Dental Clinic</div>
+                                        </div>
+                                    </div>
+                                    <div id="invoiceDetails">Loading...</div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Summary -->
+                            <div class="inv-summary-section" style="background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid rgba(0,0,0,0.06); padding: var(--space-xl); position: sticky; top: 90px;">
+                                <h3 style="font-size: 0.95rem; font-weight: 800; margin-bottom: var(--space-lg); color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                                    <i class="fas fa-calculator" style="color: var(--primary); font-size: 0.85rem;"></i>
+                                    Invoice Summary
+                                </h3>
+                                <div id="invoiceSummary">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/auth-service.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/invoice-edit.js"></script>
+</body>
+
+</html>

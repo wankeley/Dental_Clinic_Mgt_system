@@ -1,0 +1,416 @@
+<!-- DentaFlow AI Copilot Widget -->
+<style>
+    /* Copilot Floating Button */
+    
+    .copilot-toggle {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary), #9B63FF);
+        color: white;
+        border: none;
+        box-shadow: 0 8px 20px rgba(108, 99, 255, 0.4);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    .copilot-toggle:hover {
+        transform: scale(1.1);
+    }
+    
+    .copilot-toggle svg {
+        transition: transform 0.3s;
+    }
+    
+    .copilot-toggle.open svg {
+        transform: rotate(45deg);
+    }
+    /* Copilot Panel */
+    
+    .copilot-panel {
+        position: fixed;
+        bottom: 100px;
+        right: 24px;
+        width: 380px;
+        height: 550px;
+        max-height: calc(100vh - 120px);
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        display: flex;
+        flex-direction: column;
+        z-index: 9998;
+        transform: translateY(20px);
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        overflow: hidden;
+    }
+    
+    .copilot-panel.open {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: all;
+    }
+    
+    .copilot-header {
+        background: linear-gradient(135deg, var(--primary), #9B63FF);
+        color: white;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .copilot-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+    
+    .copilot-header p {
+        margin: 0;
+        font-size: 0.8rem;
+        opacity: 0.8;
+    }
+    
+    .copilot-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        background: var(--bg-input);
+    }
+    
+    .msg {
+        max-width: 85%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+        position: relative;
+    }
+    
+    .msg-ai {
+        background: white;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+    }
+    
+    .msg-user {
+        background: var(--primary);
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+    }
+    
+    .msg .ai-actions {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .ai-btn {
+        padding: 4px 10px;
+        font-size: 0.75rem;
+        border-radius: 20px;
+        border: 1px solid var(--primary);
+        color: var(--primary);
+        background: transparent;
+        cursor: pointer;
+        transition: 0.2s;
+        font-weight: 600;
+    }
+    
+    .ai-btn:hover {
+        background: var(--primary);
+        color: white;
+    }
+    
+    .copilot-input-area {
+        padding: 16px;
+        background: white;
+        border-top: 1px solid rgba(0, 0, 0, 0.06);
+        display: flex;
+        gap: 8px;
+    }
+    
+    .copilot-input {
+        flex: 1;
+        border: 1px solid #ddd;
+        border-radius: 20px;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        outline: none;
+        transition: 0.2s;
+    }
+    
+    .copilot-input:focus {
+        border-color: var(--primary);
+    }
+    
+    .copilot-send {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: none;
+        background: var(--primary);
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+
+<button class="copilot-toggle" id="copilotBtn" title="DentaFlow AI Copilot">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+
+<div class="copilot-panel" id="copilotPanel">
+    <div class="copilot-header">
+        <div style="background:rgba(255,255,255,0.2); width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;">✨</div>
+        <div>
+            <h3>DentaFlow AI</h3>
+            <p>Your Clinical & Practice Copilot</p>
+        </div>
+    </div>
+
+    <div class="copilot-messages" id="copilotMessages">
+        <div class="msg msg-ai">
+            Hello! I'm DentaFlow AI. I can analyze clinical notes, predict inventory shortages, or suggest optimal schedule blocks. How can I help today?
+            <div class="ai-actions">
+                <button class="ai-btn" onclick="analyzeClinicNote()">Analyze Clinical Note</button>
+                <button class="ai-btn" onclick="sendAiMsg('Any imminent inventory shortages?')">Predict Inventory</button>
+                <button class="ai-btn" onclick="sendAiMsg('Find available appointment slots')">Find Slots</button>
+                <button class="ai-btn" onclick="sendAiMsg('Show me revenue KPI')">Revenue KPI</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="copilot-input-area">
+        <input type="text" class="copilot-input" id="copilotInput" placeholder="Ask DentaFlow AI..." onkeypress="if(event.key==='Enter') sendAiMsg()">
+        <button class="copilot-send" onclick="sendAiMsg()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    const copilotBtn = document.getElementById('copilotBtn');
+    const copilotPanel = document.getElementById('copilotPanel');
+    const copilotInput = document.getElementById('copilotInput');
+    const copilotMessages = document.getElementById('copilotMessages');
+
+    copilotBtn.addEventListener('click', () => {
+        copilotBtn.classList.toggle('open');
+        copilotPanel.classList.toggle('open');
+        if (copilotPanel.classList.contains('open')) {
+            copilotInput.focus();
+        }
+    });
+
+    function appendMessage(text, isAi = false, isHtml = false) {
+        const div = document.createElement('div');
+        div.className = `msg ${isAi ? 'msg-ai' : 'msg-user'}`;
+        if (isHtml) {
+            div.innerHTML = text;
+        } else {
+            div.innerText = text;
+        }
+        copilotMessages.appendChild(div);
+        copilotMessages.scrollTop = copilotMessages.scrollHeight;
+    }
+
+    function getConfidenceColor(score) {
+        if (score >= 0.9) return '#4caf50'; // green
+        if (score >= 0.75) return '#ff9800'; // orange
+        return '#999'; // grey
+    }
+
+    function getUrlParameter(name) {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(name) || (name === 'patientId' ? urlParams.get('id') : null);
+    }
+
+    function renderAiResponse(data) {
+        if (!data || !data.recommendations) {
+            appendMessage("No recommendations available at this time.", true);
+            return;
+        }
+
+        // Render main message
+        appendMessage(data.message, true, false);
+
+        // Render recommendations with action buttons
+        const recommendationsHtml = data.recommendations.map(rec => {
+                    const confidenceColor = getConfidenceColor(rec.confidenceScore);
+                    const confidenceBadge = rec.confidenceScore ?
+                        `<span style="display:inline-block; background:${confidenceColor}; color:white; padding:2px 6px; border-radius:3px; font-size:0.7rem; margin-left:4px; font-weight:bold;">${(rec.confidenceScore * 100).toFixed(0)}%</span>` :
+                        '';
+
+                    let actionButtonHtml = '';
+                    if (rec.suggestedAction === 'ADD_TO_TREATMENT_PLAN') {
+                        const patientId = getUrlParameter('patientId');
+                        actionButtonHtml = patientId ?
+                            `<button class="ai-btn" onclick="addCdtToPlan('${rec.payload}', '${patientId}')">➕ Add to Plan</button>` :
+                            '';
+                    } else if (rec.suggestedAction === 'RESCHEDULE_OVERLAP_AND_BOOK') {
+                        actionButtonHtml = `<button class="ai-btn" onclick="window.location.href='/appointments.html'">📅 Reschedule</button>`;
+                    } else if (rec.suggestedAction === 'BOOK_SLOT') {
+                        actionButtonHtml = `<button class="ai-btn" onclick="window.location.href='/appointments.html?openBooking=true&slot=${encodeURIComponent(rec.payload || '')}'">📅 Book This Slot</button>`;
+                    } else if (rec.suggestedAction === 'VIEW_DASHBOARD') {
+                        actionButtonHtml = `<button class="ai-btn" onclick="window.location.href='/analytics.html'">📊 View Dashboard</button>`;
+                    } else if (rec.suggestedAction === 'VIEW_PATIENTS') {
+                        actionButtonHtml = `<button class="ai-btn" onclick="window.location.href='/patients.html'">👥 View Patients</button>`;
+                    }
+
+                    return `
+                <div style="background:#f5f5f5; padding:10px; border-radius:6px; margin-bottom:8px; border-left:3px solid ${confidenceColor};">
+                    <div style="font-weight:600; margin-bottom:4px;">${rec.title}${confidenceBadge}</div>
+                    <div style="font-size:0.85rem; color:#666; margin-bottom:8px;">${rec.description}</div>
+                    ${actionButtonHtml ? `<div style="display:flex; gap:6px;">${actionButtonHtml}</div>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        if (recommendationsHtml) {
+            appendMessage(recommendationsHtml, true, true);
+        }
+    }
+
+    async function addCdtToPlan(cdtCode, patientId) {
+        try {
+            // Extract procedure code from CDT payload (e.g., "D2393 (Resin-based composite)" -> "D2393")
+            const procedureCode = cdtCode.split(' ')[0];
+            
+            // Call treatment plan API to add item
+            const response = await API.post('/clinical/treatment-plans/items', {
+                patientId: patientId,
+                procedureCode: procedureCode,
+                procedureName: cdtCode,
+                priority: 'ROUTINE'
+            });
+
+            Toast.show('✅ Added ' + cdtCode + ' to treatment plan!', 'success');
+        } catch (error) {
+            Toast.show('Error adding to treatment plan: ' + error.message, 'error');
+        }
+    }
+
+    async function sendAiMsg(textOverride) {
+        const text = textOverride || copilotInput.value.trim();
+        if (!text) return;
+        
+        // User message
+        appendMessage(text, false);
+        copilotInput.value = '';
+
+        // Show loading indicator
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'msg msg-ai';
+        loadingDiv.innerHTML = '<span style="opacity:0.5;">🤖 Thinking... 💭</span>';
+        copilotMessages.appendChild(loadingDiv);
+        copilotMessages.scrollTop = copilotMessages.scrollHeight;
+
+        try {
+            // Get page context from URL
+            const patientId = getUrlParameter('patientId');
+            const page = window.location.pathname;
+
+            // Call real backend API
+            const response = await API.post('/ai/copilot/chat', {
+                message: text,
+                context: {
+                    patientId: patientId,
+                    page: page
+                }
+            });
+
+            loadingDiv.remove();
+
+            // Render AI response with recommendations
+            renderAiResponse(response);
+
+        } catch (error) {
+            loadingDiv.remove();
+            appendMessage("❌ Error communicating with AI backend. Please try again.", true);
+            console.error('AI Chat Error:', error);
+        }
+    }
+    async function analyzeClinicNote() {
+        // Try to grab text from the unified clinical notes textarea
+        let noteText = '';
+        
+        const noteContentEl = document.getElementById('noteContent');
+        if (noteContentEl && noteContentEl.value && noteContentEl.value.trim()) {
+            noteText = noteContentEl.value.trim();
+        }
+        
+        // Also try the edit modal
+        if (!noteText) {
+            const editContentEl = document.getElementById('editNoteContent');
+            if (editContentEl && editContentEl.value && editContentEl.value.trim()) {
+                noteText = editContentEl.value.trim();
+            }
+        }
+        
+        // Also try grabbing from any visible clinical note cards on the page
+        if (!noteText) {
+            document.querySelectorAll('.soap-section__text').forEach(el => {
+                if (el.textContent && el.textContent.trim()) {
+                    noteText += el.textContent.trim() + ' ';
+                }
+            });
+        }
+        
+        noteText = noteText.trim();
+        
+        if (noteText) {
+            // Truncate to reasonable length for display
+            const displayText = noteText.length > 80 ? noteText.substring(0, 80) + '...' : noteText;
+            appendMessage('Analyze this note: ' + displayText, false);
+            
+            // Show loading
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'msg msg-ai';
+            loadingDiv.innerHTML = '<span style="opacity:0.5;">🤖 Analyzing clinical note... 💭</span>';
+            copilotMessages.appendChild(loadingDiv);
+            copilotMessages.scrollTop = copilotMessages.scrollHeight;
+            
+            try {
+                const patientId = new URLSearchParams(window.location.search).get('patientId');
+                const response = await API.post('/ai/copilot/chat', {
+                    message: 'analyze note: ' + noteText,
+                    context: { patientId: patientId, page: window.location.pathname }
+                });
+                loadingDiv.remove();
+                renderAiResponse(response);
+            } catch (error) {
+                loadingDiv.remove();
+                appendMessage("❌ Error analyzing note. Please try again.", true);
+            }
+        } else {
+            // No note found — prompt user
+            appendMessage('Analyze clinical note', false);
+            appendMessage(
+                '📋 I couldn\'t find any clinical note on this page. Please paste the clinical note text directly into the chat. For example:<br><br>' +
+                '<em>"Patient reports sharp pain in lower right molar. Deep caries detected on bitewing radiograph. Cold test positive with lingering response."</em><br><br>' +
+                'I\'ll analyze it for CDT codes and treatment recommendations!',
+                true, true
+            );
+        }
+    }
+</script>

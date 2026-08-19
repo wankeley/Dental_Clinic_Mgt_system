@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Michigan Dental Clinic System | Analytics & AI Dashboard" />
+        <title>Michigan Dental Clinic System | Analytics & AI</title>
+        <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+        <link rel="stylesheet" href="/css/styles.css" />
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <style>
+            /* ── Analytics Premium UI ── */
+            .analytics-hero {
+                background: linear-gradient(135deg, #0F3A7D 0%, #1550A0 55%, #6C63FF 100%);
+                border-radius: 20px;
+                padding: 40px 48px;
+                margin-bottom: 32px;
+                color: white;
+                position: relative;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 12px 40px rgba(15,58,125,0.35);
+            }
+            .analytics-hero::before {
+                content: '';
+                position: absolute;
+                top: -80px; right: -80px;
+                width: 350px; height: 350px;
+                background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 65%);
+                border-radius: 50%; pointer-events: none;
+            }
+            .analytics-hero::after {
+                content: '';
+                position: absolute;
+                bottom: -60px; left: 20%;
+                width: 250px; height: 250px;
+                background: radial-gradient(circle, rgba(108,99,255,0.3) 0%, transparent 65%);
+                border-radius: 50%; pointer-events: none;
+            }
+            .analytics-hero__content { position: relative; z-index: 1; }
+            .analytics-hero__eyebrow {
+                font-size: 0.8rem; font-weight: 700; letter-spacing: 2px;
+                text-transform: uppercase; opacity: 0.7; margin-bottom: 8px;
+            }
+            .analytics-hero__title {
+                font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px;
+                margin-bottom: 10px; line-height: 1.2;
+            }
+            .analytics-hero__sub {
+                font-size: 1rem; opacity: 0.85; max-width: 500px; line-height: 1.6;
+            }
+            .analytics-hero__controls {
+                position: relative; z-index: 1;
+                display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+            }
+            .analytics-hero__select {
+                background: rgba(255,255,255,0.15);
+                border: 1px solid rgba(255,255,255,0.3);
+                color: white; border-radius: 10px; padding: 10px 16px;
+                font-size: 0.9rem; font-weight: 600; cursor: pointer;
+                backdrop-filter: blur(8px); outline: none; min-width: 180px;
+            }
+            .analytics-hero__select option { background: #1550A0; color: white; }
+            .analytics-hero__custom {
+                display: none; gap: 8px; align-items: center; flex-wrap: wrap;
+            }
+            .analytics-hero__custom input {
+                background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+                color: white; border-radius: 8px; padding: 8px 12px;
+                font-size: 0.85rem; width: 130px; outline: none;
+            }
+            .analytics-hero__custom input::-webkit-calendar-picker-indicator { filter: invert(1); }
+            .analytics-hero__custom span { opacity: 0.7; font-size: 0.85rem; }
+            /* Section heading */
+            .section-heading {
+                display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+            }
+            .section-heading__bar {
+                width: 5px; height: 26px;
+                background: linear-gradient(180deg, #6C63FF, #4F46E5);
+                border-radius: 4px;
+            }
+            .section-heading__title { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
+            .section-heading__sub { font-size: 0.82rem; color: var(--text-secondary); margin-top: 1px; }
+            /* KPI cards */
+            .kpi-row {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 20px;
+                margin-bottom: 20px;
+            }
+            .kpi-row-2 {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 20px;
+                margin-bottom: 32px;
+            }
+            @media (max-width: 1200px) { .kpi-row { grid-template-columns: repeat(2,1fr); } .kpi-row-2 { grid-template-columns: repeat(3,1fr); } }
+            @media (max-width: 768px) { .kpi-row, .kpi-row-2 { grid-template-columns: 1fr 1fr; } .analytics-hero { flex-direction: column; gap: 24px; } .analytics-hero__controls { align-items: flex-start; } }
+            @media (max-width: 480px) { .kpi-row, .kpi-row-2 { grid-template-columns: 1fr; } }
+            .kpi-card {
+                background: var(--bg-card);
+                border-radius: 18px;
+                padding: 22px 20px;
+                border: 1px solid rgba(0,0,0,0.05);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+                transition: all 0.3s ease;
+                position: relative;
+                overflow: hidden;
+            }
+            .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,0.09); }
+            .kpi-card__accent {
+                position: absolute; top: 0; left: 0; right: 0; height: 4px;
+                background: var(--kpi-accent, #cbd5e1);
+                border-radius: 18px 18px 0 0;
+            }
+            .kpi-card__top {
+                display: flex; justify-content: space-between; align-items: flex-start;
+                margin-bottom: 14px;
+            }
+            .kpi-card__icon {
+                width: 46px; height: 46px; border-radius: 13px;
+                display: flex; align-items: center; justify-content: center;
+                background: var(--kpi-bg, #f1f5f9);
+                color: var(--kpi-color, #64748b);
+            }
+            .kpi-card__trend {
+                font-size: 0.78rem; font-weight: 700;
+                padding: 3px 8px; border-radius: 20px;
+                display: flex; align-items: center; gap: 3px;
+            }
+            .kpi-card__trend.up { background: var(--success-light); color: var(--success); }
+            .kpi-card__trend.down { background: var(--danger-light); color: var(--danger); }
+            .kpi-card__value {
+                font-size: 2.2rem; font-weight: 800; color: var(--text-primary);
+                line-height: 1; letter-spacing: -1px; margin-bottom: 6px;
+            }
+            .kpi-card__label {
+                font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+                text-transform: uppercase; letter-spacing: 0.5px;
+            }
+            .kpi-card__sub { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 4px; }
+            .kpi-loading { animation: pulse-kpi 1.5s infinite ease-in-out; color: #c8d0e0 !important; }
+            @keyframes pulse-kpi { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+            /* Charts */
+            .analytics-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 24px;
+                margin-bottom: var(--space-xl);
+            }
+            @media (max-width: 1024px) { .analytics-grid { grid-template-columns: 1fr; } }
+            .chart-card {
+                background: var(--bg-card);
+                border-radius: 18px;
+                padding: 24px;
+                border: 1px solid rgba(0,0,0,0.05);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+                transition: box-shadow 0.3s ease;
+            }
+            .chart-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+            .chart-card__header {
+                display: flex; justify-content: space-between;
+                align-items: center; margin-bottom: 20px;
+                padding-bottom: 16px;
+                border-bottom: 1px solid rgba(0,0,0,0.05);
+            }
+            .chart-card__title-wrap { display: flex; align-items: center; gap: 10px; }
+            .chart-card__icon {
+                width: 36px; height: 36px; border-radius: 10px;
+                display: flex; align-items: center; justify-content: center;
+                background: var(--chart-icon-bg, #eff6ff);
+                color: var(--chart-icon-color, #3b82f6);
+            }
+            .chart-card__title { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin: 0; }
+            .chart-card__subtitle { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+            /* Pending block */
+            .pending-banner {
+                background: linear-gradient(135deg, #fffbeb, #fef9c3);
+                border: 1px solid #fde68a;
+                border-left: 5px solid #f59e0b;
+                border-radius: 14px;
+                padding: 16px 20px;
+                margin-bottom: 28px;
+                font-size: 0.95rem;
+                color: #78350f;
+                font-weight: 500;
+            }
+            .kpi-trend { font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 4px; border-radius: 4px; padding: 4px 8px; }
+            .kpi-trend.up { background: var(--success-light); color: var(--success); }
+            .kpi-trend.down { background: var(--danger-light); color: var(--danger); }
+            .provider-options-menu { position: relative; display: inline-block; }
+            .provider-options-btn { background: none; border: none; cursor: pointer; padding: 8px 12px; font-size: 0.9rem; color: var(--text-secondary); border-radius: 6px; transition: all 0.2s ease; display: flex; align-items: center; gap: 6px; }
+            .provider-options-btn:hover { background: var(--bg-input); color: var(--primary); }
+            .provider-dropdown-menu { display: none; position: absolute; right: 0; top: 100%; background: var(--bg-card); border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 200px; z-index: 1000; margin-top: 4px; }
+            .provider-dropdown-menu.active { display: block; }
+            .provider-dropdown-menu .menu-item { padding: 10px 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-primary); border: none; background: none; width: 100%; text-align: left; font-size: 0.9rem; transition: background 0.15s ease; }
+            .provider-dropdown-menu .menu-item:hover { background: rgba(108,99,255,0.08); }
+            .provider-dropdown-menu .menu-item:first-child { border-radius: 7px 7px 0 0; }
+            .provider-dropdown-menu .menu-item:last-child { border-radius: 0 0 7px 7px; }
+            .provider-dropdown-menu .menu-divider { height: 1px; background: rgba(0,0,0,0.06); margin: 4px 0; }
+            .provider-dropdown-menu .menu-item svg { width: 16px; height: 16px; opacity: 0.7; }
+            @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+            .stat-card__value { font-size: 2rem !important; }
+            @media print {
+                .sidebar, .top-header, .top-header__toggle, .btn { display: none !important; }
+                .app-layout { display: block !important; }
+                .main-content { margin: 0 !important; padding: 0 !important; }
+            }
+        </style>
+    	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+    <body>
+        <script>
+            if (!localStorage.getItem("dentaflow_jwt")) {
+                window.location.href = "/login.html";
+            }
+        </script>
+        <div class="app-layout">
+            <aside class="sidebar" id="sidebar"></aside>
+            <div class="main-content">
+                <header class="top-header">
+                    <div class="top-header__left">
+                        <button class="top-header__toggle" id="sidebarToggle">
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <line x1="3" y1="12" x2="21" y2="12" />
+                                <line x1="3" y1="6" x2="21" y2="6" />
+                                <line x1="3" y1="18" x2="21" y2="18" />
+                            </svg>
+                        </button>
+                        <div class="top-header__breadcrumb">
+                            Analytics / <span>Practice Performance</span>
+                        </div>
+                    </div>
+                    <div class="top-header__right">
+                        <button
+                            class="btn btn-primary"
+                            onclick="window.print()"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <polyline points="6 9 6 2 18 2 18 9" />
+                                <path
+                                    d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+                                />
+                                <rect x="6" y="14" width="12" height="8" />
+                            </svg>
+                            Export PDF
+                        </button>
+                    </div>
+                </header>
+
+
+                <div class="page-content">
+
+                    <!-- ── Hero Banner with filters ── -->
+                    <div class="analytics-hero">
+                        <div class="analytics-hero__content">
+                            <div class="analytics-hero__eyebrow">Michigan Dental Clinic</div>
+                            <h1 class="analytics-hero__title">Practice Command Centre</h1>
+                            <p class="analytics-hero__sub">Real-time performance metrics, revenue growth, and patient acquisition — all in one view.</p>
+                        </div>
+                        <div class="analytics-hero__controls">
+                            <select class="analytics-hero__select" id="dateRangeFilter" onchange="onDateRangeChange()">
+                                <option value="LAST_30_DAYS">Last 30 Days</option>
+                                <option value="THIS_QUARTER">This Quarter</option>
+                                <option value="YEAR_TO_DATE">Year to Date</option>
+                                <option value="LAST_12_MONTHS">Last 12 Months</option>
+                                <option value="CUSTOM">Custom Range</option>
+                            </select>
+                            <div id="customDateInputs" class="analytics-hero__custom">
+                                <input type="date" id="customDateFrom">
+                                <span>to</span>
+                                <input type="date" id="customDateTo">
+                                <button class="btn btn-primary btn-sm" onclick="applyCustomDateRange()">Apply</button>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="window.print()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:white;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                Export
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Overview -->
+                    <div class="kpi-row">
+                        <div class="kpi-card" style="--kpi-accent:#3b82f6; --kpi-bg:#eff6ff; --kpi-color:#3b82f6;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-dollar-sign"></i></div>
+                                <div class="kpi-card__trend up"><i class="fas fa-arrow-up"></i>12%</div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiRevenue">₵0</div>
+                            <div class="kpi-card__label">Total Revenue</div>
+                            <div class="kpi-card__sub">Lifetime earnings</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#10b981; --kpi-bg:#d1fae5; --kpi-color:#10b981;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-users"></i></div>
+                                <div class="kpi-card__trend up"><i class="fas fa-arrow-up"></i>8%</div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiPatients">0</div>
+                            <div class="kpi-card__label">Total Patients</div>
+                            <div class="kpi-card__sub">Active patient base</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#f59e0b; --kpi-bg:#fef3c7; --kpi-color:#f59e0b;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-calendar-check"></i></div>
+                                <div class="kpi-card__trend down"><i class="fas fa-arrow-down"></i>3%</div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiAppointments">0</div>
+                            <div class="kpi-card__label">Appointments</div>
+                            <div class="kpi-card__sub">Total scheduled</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#8b5cf6; --kpi-bg:#ede9fe; --kpi-color:#8b5cf6;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-file-invoice"></i></div>
+                                <div class="kpi-card__trend up"><i class="fas fa-arrow-up"></i>15%</div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiInvoices">0</div>
+                            <div class="kpi-card__label">Invoices</div>
+                            <div class="kpi-card__sub">Lifetime generated</div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-2">
+                        <div class="kpi-card" style="--kpi-accent:#ec4899; --kpi-bg:#fdf2f8; --kpi-color:#ec4899;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-clock"></i></div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiAvgDuration">0 mins</div>
+                            <div class="kpi-card__label">Avg Duration</div>
+                            <div class="kpi-card__sub">Per treatment session</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#06b6d4; --kpi-bg:#ecfeff; --kpi-color:#06b6d4;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-x-ray"></i></div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiXRayCount">0</div>
+                            <div class="kpi-card__label">X-Rays Performed</div>
+                            <div class="kpi-card__sub">Total clinic X-rays</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#14b8a6; --kpi-bg:#f0fdfa; --kpi-color:#14b8a6;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-boxes-packing"></i></div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiInventoryVal">₵0</div>
+                            <div class="kpi-card__label">Inventory Value</div>
+                            <div class="kpi-card__sub">Low-stock asset valuation</div>
+                        </div>
+                        <div class="kpi-card" style="--kpi-accent:#f43f5e; --kpi-bg:#fff1f2; --kpi-color:#f43f5e;">
+                            <div class="kpi-card__accent"></div>
+                            <div class="kpi-card__top">
+                                <div class="kpi-card__icon"><i class="fas fa-triangle-exclamation"></i></div>
+                            </div>
+                            <div class="kpi-card__value kpi-loading" id="kpiLowStock">0</div>
+                            <div class="kpi-card__label">Low Stock Alerts</div>
+                            <div class="kpi-card__sub">Items below reorder limit</div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="analytics-grid">
+                        <div class="chart-card" style="--chart-icon-bg:#eff6ff; --chart-icon-color:#3b82f6;">
+                            <div class="chart-card__header">
+                                <div class="chart-card__title-wrap">
+                                    <div class="chart-card__icon"><i class="fas fa-chart-line"></i></div>
+                                    <div>
+                                        <div class="chart-card__title">Revenue Trend</div>
+                                        <div class="chart-card__subtitle">Monthly revenue overview</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="revenueChart" style="max-height:300px;"></canvas>
+                        </div>
+                        <div class="chart-card" style="--chart-icon-bg:#d1fae5; --chart-icon-color:#10b981;">
+                            <div class="chart-card__header">
+                                <div class="chart-card__title-wrap">
+                                    <div class="chart-card__icon"><i class="fas fa-chart-pie"></i></div>
+                                    <div>
+                                        <div class="chart-card__title">Appointment Status</div>
+                                        <div class="chart-card__subtitle">Breakdown by status</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="appointmentChart" style="max-height:300px;"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="analytics-grid" style="margin-top: 24px;">
+                        <div class="chart-card" style="--chart-icon-bg:#fdf2f8; --chart-icon-color:#ec4899;">
+                            <div class="chart-card__header">
+                                <div class="chart-card__title-wrap">
+                                    <div class="chart-card__icon"><i class="fas fa-notes-medical"></i></div>
+                                    <div>
+                                        <div class="chart-card__title">Top Diagnoses</div>
+                                        <div class="chart-card__subtitle">Top clinical findings recorded</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="diagnosesChart" style="max-height:300px;"></canvas>
+                        </div>
+                        <div class="chart-card" style="--chart-icon-bg:#f0fdfa; --chart-icon-color:#14b8a6;">
+                            <div class="chart-card__header">
+                                <div class="chart-card__title-wrap">
+                                    <div class="chart-card__icon"><i class="fas fa-share-nodes"></i></div>
+                                    <div>
+                                        <div class="chart-card__title">Referral Channels</div>
+                                        <div class="chart-card__subtitle">Where our patients come from</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="referralChart" style="max-height:300px;"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <script src="/js/auth-service.js"></script>
+        <script src="/js/api.js"></script>
+        <script src="/js/app.js"></script>
+        <script src="/js/analytics.js"></script>
+    </body>
+</html>

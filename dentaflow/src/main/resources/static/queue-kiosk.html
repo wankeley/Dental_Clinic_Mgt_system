@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michigan Dental Clinic System | Queue Display - Patient-facing kiosk showing current queue position">
+    <title>Michigan Dental Clinic System | Queue Display</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --kiosk-bg: #0f1117;
+            --kiosk-card: #1a1d28;
+            --kiosk-border: rgba(255,255,255,0.06);
+            --kiosk-primary: #6c63ff;
+            --kiosk-success: #10b981;
+            --kiosk-warning: #f59e0b;
+            --kiosk-text: #e5e7eb;
+            --kiosk-text-dim: #6b7280;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--kiosk-bg);
+            color: var(--kiosk-text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .kiosk-header {
+            text-align: center;
+            padding: 40px 24px 24px;
+            background: linear-gradient(180deg, rgba(108,99,255,0.08) 0%, transparent 100%);
+        }
+        .kiosk-logo {
+            width: 56px; height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--kiosk-primary), #8b5cf6);
+            color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: 900;
+            margin-bottom: 12px;
+        }
+        .kiosk-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+        .kiosk-subtitle { font-size: 0.95rem; color: var(--kiosk-text-dim); }
+
+        /* Now Serving */
+        .now-serving {
+            max-width: 600px;
+            margin: 24px auto;
+            background: linear-gradient(135deg, var(--kiosk-primary), #8b5cf6);
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .now-serving::before {
+            content: '';
+            position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%);
+            animation: shimmer 4s infinite linear;
+        }
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .now-serving-label {
+            font-size: 0.85rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 3px;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 8px; position: relative; z-index: 1;
+        }
+        .now-serving-name {
+            font-size: 2.8rem; font-weight: 900;
+            color: #fff; position: relative; z-index: 1;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        .now-serving-none {
+            font-size: 1.4rem; font-weight: 600;
+            color: rgba(255,255,255,0.5); position: relative; z-index: 1;
+        }
+
+        /* Queue List */
+        .queue-list {
+            max-width: 700px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+        .queue-list-header {
+            font-size: 0.82rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 2px;
+            color: var(--kiosk-text-dim);
+            margin-bottom: 16px;
+            padding: 0 16px;
+            display: flex; justify-content: space-between;
+        }
+        .queue-entry {
+            display: flex;
+            align-items: center;
+            padding: 20px 24px;
+            background: var(--kiosk-card);
+            border: 1px solid var(--kiosk-border);
+            border-radius: 14px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            animation: slideIn 0.4s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .queue-entry:hover { border-color: rgba(108,99,255,0.3); }
+        .queue-pos {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: rgba(108,99,255,0.12);
+            color: var(--kiosk-primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: 900;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+        .queue-name {
+            font-size: 1.2rem; font-weight: 700; flex: 1;
+        }
+        .queue-wait {
+            font-size: 0.9rem; color: var(--kiosk-text-dim);
+            font-weight: 600;
+        }
+        .queue-wait .wait-icon {
+            display: inline-block; margin-right: 4px;
+            animation: tick 1s steps(12) infinite;
+        }
+        @keyframes tick {
+            from { transform: rotate(0deg); } to { transform: rotate(360deg); }
+        }
+
+        .empty-queue {
+            text-align: center; padding: 80px 24px;
+            color: var(--kiosk-text-dim); font-size: 1.2rem;
+        }
+        .empty-queue i { font-size: 3rem; display: block; margin-bottom: 16px; opacity: 0.3; }
+
+        .kiosk-footer {
+            text-align: center; padding: 32px;
+            color: var(--kiosk-text-dim); font-size: 0.78rem;
+        }
+        .refresh-bar {
+            width: 100%; height: 3px;
+            background: rgba(255,255,255,0.04);
+            position: fixed; top: 0; left: 0;
+        }
+        .refresh-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--kiosk-primary), #8b5cf6);
+            width: 0%;
+            transition: width 15s linear;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="refresh-bar"><div class="refresh-bar-fill" id="refreshBar"></div></div>
+
+    <div class="kiosk-header">
+        <div class="kiosk-logo">M</div>
+        <div class="kiosk-title">Michigan Dental Clinic</div>
+        <div class="kiosk-subtitle">Patient Queue Display</div>
+    </div>
+
+    <div class="now-serving" id="nowServing">
+        <div class="now-serving-label">Now Serving</div>
+        <div class="now-serving-none" id="nowServingName">Loading...</div>
+    </div>
+
+    <div class="queue-list">
+        <div class="queue-list-header">
+            <span>Position / Name</span>
+            <span>Est. Wait</span>
+        </div>
+        <div id="queueEntries">
+            <div class="empty-queue">Loading queue...</div>
+        </div>
+    </div>
+
+    <div class="kiosk-footer">
+        Auto-refreshes every 15 seconds &bull; Michigan Dental Clinic &copy; 2026 &bull; Developed by Ebentechnologiesgh@gmail.com
+    </div>
+
+    <script src="/js/queue-kiosk.js"></script>
+    <script>kiosk.init();</script>
+</body>
+
+</html>

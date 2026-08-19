@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Michigan Dental Clinic System | Patient Profile Details" />
+    <title>Michigan Dental Clinic System | Patient Profile</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-layout">
+
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </button>
+                    <div class="top-header__breadcrumb">
+                        Home / <a href="/patients.html">Patients</a> /
+                        <span id="breadcrumbName">Profile</span>
+                    </div>
+                </div>
+                <div class="top-header__right">
+                    <button class="header-icon-btn" title="Notifications">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 01-3.46 0" />
+                        </svg>
+                        <span class="badge"></span>
+                    </button>
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <!-- Back Link -->
+                <a href="/patients.html" style="
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 6px;
+                            font-size: 0.85rem;
+                            color: var(--text-secondary);
+                            margin-bottom: var(--space-lg);
+                        ">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="19" y1="12" x2="5" y2="12" />
+                        <polyline points="12 19 5 12 12 5" />
+                    </svg> Back to Patients
+                </a>
+
+                <!-- Profile Header Card -->
+                <div class="profile-header" id="profileHeader">
+                    <div class="profile-header__avatar" id="profileAvatar">
+                        ?
+                    </div>
+                    <div class="profile-header__info">
+                        <h1 class="profile-header__name" id="profileName">
+                            Loading...
+                        </h1>
+                        <div class="profile-header__meta">
+                            <div class="profile-header__meta-item" id="profileMrn">
+                                <span
+                                    style="background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:4px;font-size:0.75rem;font-weight:600;font-family:monospace;">—</span>
+                            </div>
+                            <div class="profile-header__meta-item" id="profileAge">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                                    <line x1="16" y1="2" x2="16" y2="6" />
+                                    <line x1="8" y1="2" x2="8" y2="6" />
+                                    <line x1="3" y1="10" x2="21" y2="10" />
+                                </svg>
+                                <span>|</span>
+                            </div>
+                            <div class="profile-header__meta-item" id="profilePhone">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
+                                </svg>
+                                <span>|</span>
+                            </div>
+                            <div class="profile-header__meta-item" id="profileEmail">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                    <polyline points="22 6 12 13 2 6" />
+                                </svg>
+                                <span>|</span>
+                            </div>
+                            <div class="profile-header__meta-item" id="profileInsurance"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button class="btn btn-primary btn-sm" onclick="PatientDetail.openQuickWalkInFromPatient()" data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST,DENTIST">
+                            <i class="fas fa-walking" style="margin-right:4px;"></i> Quick Walk-In
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="openEditPatientModal()">
+                            Edit Profile
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs" id="patientTabs">
+                    <button class="tab-btn active" data-tab="tab-overview">
+                        Overview
+                    </button>
+                    <button class="tab-btn" data-tab="tab-appointments">
+                        Appointments
+                    </button>
+                    <button class="tab-btn" data-tab="tab-clinical-notes"
+                        data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST">
+                        Clinical Notes
+                    </button>
+
+
+                    <button class="tab-btn" data-tab="tab-visit-summaries"
+                        data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST,RECEPTIONIST">
+                        Visit Summaries
+                    </button>
+                    <button class="tab-btn" data-tab="tab-documents" data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST">
+                        Documents
+                    </button>
+                    <button class="tab-btn" data-tab="tab-billing"
+                        data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST,DENTIST">
+                        Billing
+                    </button>
+                </div>
+
+                <!-- Active Treatment Banner -->
+                <div id="activeTreatmentBanner"
+                    style="display:none; background-color: var(--primary-light); border: 1px solid var(--primary); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg); align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div
+                            style="width: 40px; height: 40px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                            <i class="fa-solid fa-tooth"></i>
+                        </div>
+                        <div>
+                            <h3 style="margin:0; font-size: 1rem; color: var(--text-primary);">Treatment In Progress
+                            </h3>
+                            <p style="margin: 2px 0 0; font-size: 0.85rem; color: white;">This patient is currently
+                                being treated.</p>
+                        </div>
+                    </div>
+                    <button class="btn" id="btnEndTreatmentHeader"
+                        style="background: white; color: var(--danger); font-weight: 700; padding: 10px 24px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); border: none; cursor: pointer; border-radius: var(--radius-md); transition: all 0.3s ease;"
+                        onmouseover="this.style.background='var(--danger)'; this.style.color='white'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(239, 68, 68, 0.4)';"
+                        onmouseout="this.style.background='white'; this.style.color='var(--danger)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.1)';">
+                        <i class="fas fa-stop-circle" style="margin-right: 8px;"></i> End Treatment
+                    </button>
+                </div>
+
+                <!-- Tab: Overview -->
+                <div class="tab-content active" id="tab-overview">
+                    <div style="display:flex; justify-content:flex-end; margin-bottom:var(--space-md);">
+                        <button class="btn btn-secondary" onclick="exportPatientRecord()">
+                            <i class="fa-solid fa-file-pdf" style="margin-right:6px;"></i>
+                            Export Complete Patient Record (PDF)
+                        </button>
+                    </div>
+                    <div style="
+                                display: grid;
+                                grid-template-columns: 1fr 1fr;
+                                gap: var(--space-lg);
+                            ">
+                        <!-- Personal Information -->
+                        <div class="card">
+                            <div class="card__header">
+                                <h3 class="card__title">
+                                    Personal Information
+                                </h3>
+                            </div>
+                            <div class="card__body" id="personalInfoBody">
+                                <div class="skeleton" style="
+                                            height: 16px;
+                                            width: 70%;
+                                            margin-bottom: 12px;
+                                        "></div>
+                                <div class="skeleton" style="
+                                            height: 16px;
+                                            width: 50%;
+                                            margin-bottom: 12px;
+                                        "></div>
+                                <div class="skeleton" style="height: 16px; width: 60%"></div>
+                            </div>
+                        </div>
+                        <!-- Contact & Referral -->
+                        <div class="card">
+                            <div class="card__header">
+                                <h3 class="card__title">
+                                    Contact & Referral
+                                </h3>
+                            </div>
+                            <div class="card__body" id="consentBody">
+                                <div class="skeleton" style="
+                                            height: 16px;
+                                            width: 60%;
+                                            margin-bottom: 12px;
+                                        "></div>
+                                <div class="skeleton" style="height: 16px; width: 40%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Appointments -->
+                <div class="tab-content" id="tab-appointments">
+                    <div class="card">
+                        <div class="card__header">
+                            <h3 class="card__title">Appointment History</h3>
+                            <button class="btn btn-primary btn-sm" data-permission="APPOINTMENT_EDIT" onclick="
+                                        window.location.href =
+                                            '/appointments.html'
+                                    ">
+                                Book New
+                            </button>
+                        </div>
+                        <div class="card__body" style="padding: 0">
+                            <div class="data-table-wrapper">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date & Time</th>
+                                            <th>Dentist</th>
+                                            <th>Reason</th>
+                                            <th>Status</th>
+                                            <th>Priority</th>
+                                            <th>Treatment Time</th>
+                                            <th id="apptActionHeader" style="display:none;">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientApptBody">
+                                        <tr>
+                                            <td colspan="5">
+                                                <div class="empty-state">
+                                                    <div class="empty-state__icon">
+                                                        <i class="fa-regular fa-calendar"></i>
+                                                    </div>
+                                                    <div class="empty-state__title">
+                                                        No appointments yet
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Tab: Clinical Notes -->
+                <div class="tab-content" id="tab-clinical-notes">
+                    <div class="card">
+                        <div class="card__header">
+                            <h3 class="card__title">Clinical Notes</h3>
+                            <div>
+                                <button class="btn btn-secondary btn-sm" style="margin-right: 8px;"
+                                    onclick="WhatsAppService.openInstructionsModal()"
+                                    data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST">
+                                    <i class="fa-brands fa-whatsapp"></i> Instructions
+                                </button>
+                                <button class="btn btn-primary btn-sm" data-permission="CLINICAL_EDIT"
+                                    onclick="openNewNoteModal()">
+                                    <i class="fa-solid fa-plus" style="margin-right:4px;"></i> Clinical Note
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card__body" id="clinicalNotesList"></div>
+                    </div>
+                </div>
+
+                <!-- Tab: Visit Summaries -->
+                <div class="tab-content" id="tab-visit-summaries">
+                    <div class="card">
+                        <div class="card__header">
+                            <h3 class="card__title">Visit Summaries</h3>
+                            <button class="btn btn-primary btn-sm" onclick="PatientClinical.openGenerateSummaryModal()"
+                                data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST">
+                                Generate Summary
+                            </button>
+                        </div>
+                        <div class="card__body" id="visitSummariesContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Tab: Documents -->
+                <div class="tab-content" id="tab-documents">
+                    <div class="card">
+                        <div class="card__header">
+                            <h3 class="card__title">Documents</h3>
+                        </div>
+                        <div class="card__body" style="padding:0;">
+                            <div class="data-table-wrapper">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>File Name</th>
+                                            <th>Category</th>
+                                            <th>Uploaded</th>
+                                            <th style="text-align:right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientDocumentsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Billing -->
+                <div class="tab-content" id="tab-billing">
+                    <div class="card">
+                        <div class="card__header">
+                            <h3 class="card__title">Billing & Invoices</h3>
+                            <button class="btn btn-primary btn-sm" onclick="PatientBilling.openNewInvoiceModal()"
+                                data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST,DENTIST">
+                                New Invoice
+                            </button>
+                        </div>
+                        <div class="card__body" style="padding:0;">
+                            <div class="data-table-wrapper">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Invoice #</th>
+                                            <th>Date</th>
+                                            <th>Total</th>
+                                            <th>Balance</th>
+                                            <th>Status</th>
+                                            <th style="text-align:right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientBillingBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Patient Modal -->
+    <div class="modal-overlay" id="editPatientModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Edit Patient Profile</h3>
+                <button class="modal__close" type="button" onclick="Modal.close('editPatientModal')">&times;</button>
+            </div>
+            <div class="modal__body">
+                <form id="editPatientForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="epFirstName">First Name *</label>
+                            <input class="form-control" id="epFirstName" required placeholder="First name" />
+                        </div>
+                        <div class="form-group">
+                            <label for="epLastName">Last Name *</label>
+                            <input class="form-control" id="epLastName" required placeholder="Last name" />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="epDob">Date of Birth</label>
+                            <input class="form-control" type="date" id="epDob" />
+                        </div>
+                        <div class="form-group">
+                            <label for="epGender">Gender</label>
+                            <select class="form-control" id="epGender">
+                                <option value="">Select…</option>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="epPhone">Phone *</label>
+                            <input class="form-control" type="tel" id="epPhone" required placeholder="Phone number" />
+                        </div>
+                        <div class="form-group">
+                            <label for="epEmail">Email</label>
+                            <input class="form-control" type="email" id="epEmail" placeholder="Email address" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="epAddress">Address</label>
+                        <textarea class="form-control" id="epAddress" rows="2" placeholder="Home address"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="epNationality">Nationality</label>
+                            <input class="form-control" id="epNationality" placeholder="Nationality" />
+                        </div>
+                        <div class="form-group">
+                            <label for="epOccupation">Occupation</label>
+                            <input class="form-control" id="epOccupation" placeholder="Occupation" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="epEmergencyContact">Emergency Contact</label>
+                        <input class="form-control" id="epEmergencyContact" placeholder="Name and phone" />
+                    </div>
+                    <div class="form-group">
+                        <label for="epReferralSource">Referral Source</label>
+                        <input class="form-control" id="epReferralSource" placeholder="How did they hear about us?" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('editPatientModal')">Cancel</button>
+                <button class="btn btn-primary" type="submit" form="editPatientForm">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clinical Note Modal -->
+    <div class="modal-overlay" id="clinicalNoteModal">
+        <div class="modal" style="max-width:860px;">
+            <div class="modal__header">
+                <h3 class="modal__title">New Clinical Note</h3>
+                <button class="modal__close" type="button" onclick="Modal.close('clinicalNoteModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal__body">
+                <form id="clinicalNoteForm">
+                    <div class="form-group">
+                        <label for="cnAppointmentId">Appointment *</label>
+                        <select class="form-control" id="cnAppointmentId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cnContent">Clinical Notes *</label>
+                        <div class="form-control" id="cnContent" contenteditable="true" style="font-size:0.95rem; line-height:1.7; font-family:inherit; min-height:340px; overflow-y:auto; white-space:pre-wrap; padding:12px 14px;">Presenting Complaint:
+
+Examination:
+
+Impression / Diagnosis:
+
+Treatment Plan:
+
+Treatment Done:</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Attachments (X-Rays, Photos)</label>
+                        <input type="file" class="form-control" id="cnAttachments" multiple accept="image/*,.dcm,.pdf">
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('clinicalNoteModal')">Cancel</button>
+                <button class="btn btn-primary" type="submit" form="clinicalNoteForm">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Clinical Note Modal -->
+    <div class="modal-overlay" id="editNoteModal">
+        <div class="modal" style="max-width:860px;">
+            <div class="modal__header">
+                <div>
+                    <h3 class="modal__title" style="font-weight: bold;">Edit Clinical Note</h3>
+                    <div id="editNotePatientInfo" style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">Patient: |</div>
+                </div>
+                <button class="modal__close" type="button" onclick="Modal.close('editNoteModal')">&times;</button>
+            </div>
+            <div class="modal__body">
+                <form id="editClinicalNoteForm" onsubmit="PatientDetail.updateClinicalNote(event)">
+                    <input type="hidden" id="editNoteId">
+                    <input type="hidden" id="editNoteAppointmentId">
+                    <div class="form-group">
+                        <label for="editNoteContent">Clinical Notes</label>
+                        <div class="form-control" id="editNoteContent" contenteditable="true" style="font-size:0.95rem; line-height:1.7; font-family:inherit; min-height:340px; overflow-y:auto; white-space:pre-wrap; padding:12px 14px;"></div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('editNoteModal')">Cancel</button>
+                <button class="btn btn-primary" type="submit" form="editClinicalNoteForm">Update Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generate Visit Summary Modal -->
+    <div class="modal-overlay" id="pcGenSummaryModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Generate Visit Summary</h3>
+                <button class="modal__close" type="button" onclick="Modal.close('pcGenSummaryModal')">&times;</button>
+            </div>
+            <div class="modal__body">
+                <div class="form-group">
+                    <label for="pcGenSummaryAppt">Completed Appointment</label>
+                    <select class="form-control" id="pcGenSummaryAppt"></select>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('pcGenSummaryModal')">Cancel</button>
+                <button class="btn btn-primary" type="button" onclick="PatientClinical.generateSummary()">Generate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Invoice Modal -->
+    <div class="modal-overlay" id="newInvoiceModal">
+        <div class="modal" style="max-width:640px;">
+            <div class="modal__header">
+                <h3 class="modal__title">New Invoice</h3>
+                <button class="modal__close" type="button" onclick="Modal.close('newInvoiceModal')">&times;</button>
+            </div>
+            <div class="modal__body">
+                <div class="form-group">
+                    <label for="invoiceProcedureSelect">Add Procedure</label>
+                    <select class="form-control" id="invoiceProcedureSelect" onchange="PatientBilling.addProcedureToInvoice(this.value); this.value='';">
+                        <option value="">-- Choose Procedure --</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:var(--space-md); border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,0.08);">
+                    <table class="data-table" style="margin: 0; width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: rgba(108,99,255,0.04);">
+                                <th style="padding: 10px; font-size: 0.75rem; text-align: left;">Procedure</th>
+                                <th style="padding: 10px; font-size: 0.75rem; text-align: right; width: 100px;">Qty</th>
+                                <th style="padding: 10px; font-size: 0.75rem; text-align: right; width: 100px;">Price</th>
+                                <th style="padding: 10px; font-size: 0.75rem; text-align: center; width: 50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoiceItemsList">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDiscount">Discount</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <div style="display:inline-flex; border:1px solid #e2e8f0; border-radius:6px; overflow:hidden; font-size:0.78rem;">
+                            <button type="button" id="pbDiscountTypeCedis" onclick="PatientBilling.setDiscountType('FLAT')" style="padding:4px 10px; border:none; cursor:pointer; font-weight:600; background:var(--primary); color:white; transition:all 0.2s;">₵</button>
+                            <button type="button" id="pbDiscountTypePercent" onclick="PatientBilling.setDiscountType('PERCENT')" style="padding:4px 10px; border:none; cursor:pointer; font-weight:600; background:white; color:var(--text-secondary); transition:all 0.2s;">%</button>
+                        </div>
+                        <input class="form-control" type="number" id="invoiceDiscount" min="0" step="0.01" value="0" oninput="PatientBilling.renderDraftInvoice()" style="flex:1;" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="invoiceNotes">Billing Notes</label>
+                    <textarea class="form-control" id="invoiceNotes" rows="2" placeholder="Optional notes"></textarea>
+                </div>
+                <div style="text-align:right;font-size:0.9rem;">
+                    <div>Subtotal: <strong id="invoiceSubtotalGHS">₵0.00</strong></div>
+                    <div>Discount: <strong id="invoiceDiscountGHS">-₵0.00</strong></div>
+                    <div style="font-size:1.1rem;margin-top:4px;">Total: <strong id="invoiceTotalGHS">₵0.00</strong></div>
+                    <div id="invoiceGrandTotalGHS" style="display:none;"></div>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('newInvoiceModal')">Cancel</button>
+                <button class="btn btn-primary" id="saveInvoiceBtn" type="button" onclick="PatientBilling.generateInvoice()">Generate Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Record Payment</h3>
+                <button class="modal__close" type="button" onclick="Modal.close('paymentModal')">&times;</button>
+            </div>
+            <div class="modal__body">
+                <form id="paymentForm" onsubmit="PatientBilling.recordPayment(event)">
+                    <input type="hidden" id="paymentInvoiceId" />
+                    <div class="form-group">
+                        <label for="paymentAmount">Amount *</label>
+                        <input class="form-control" type="number" id="paymentAmount" step="0.01" min="0.01" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentMethod">Method *</label>
+                        <select class="form-control" id="paymentMethod" required>
+                             <option value="CASH">Cash</option>
+                             <option value="MOBILE_MONEY">Mobile Money</option>
+                             <option value="CARD">Card</option>
+                             <option value="BANK_TRANSFER">Bank Transfer</option>
+                             <option value="INSURANCE_PAYOUT">Insurance</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentReference">Reference</label>
+                        <input class="form-control" id="paymentReference" placeholder="Transaction reference" />
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentNotes">Notes</label>
+                        <textarea class="form-control" id="paymentNotes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('paymentModal')">Cancel</button>
+                <button class="btn btn-primary" id="recordPaymentBtn" type="submit" form="paymentForm">Record Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Walk-In Modal (Patient Detail) -->
+    <div class="modal-overlay" id="patientQuickWalkInModal">
+        <div class="modal" style="max-width: 500px;">
+            <div class="modal__header">
+                <h2 class="modal__title"><i class="fas fa-walking" style="margin-right:8px;"></i>Quick Walk-In</h2>
+                <button class="modal__close" onclick="Modal.close('patientQuickWalkInModal')"></button>
+            </div>
+            <div class="modal__body">
+                <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:16px;">
+                    Book a walk-in appointment using this patient's registered info. The patient will be checked into the queue immediately.
+                </p>
+
+                <div id="pqwOutOfHoursWarning" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:12px 16px;border-radius:var(--radius-md, 8px);margin-bottom:12px;font-size:0.85rem;color:#9a3412;">
+                    <i class="fa-solid fa-clock" style="margin-right:6px;"></i>
+                    <strong>Out of working hours.</strong> Walk-in is only allowed between 8:00 AM – 4:00 PM. Mark as Emergency to proceed.
+                </div>
+
+                <form id="pqwForm" onsubmit="event.preventDefault();">
+                    <div class="form-group">
+                        <label for="pqwDentistSelect">Dentist *</label>
+                        <select class="form-control" id="pqwDentistSelect" required>
+                            <option value="">-- Choose Provider --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pqwReasonForVisit">Reason for Visit *</label>
+                        <input type="text" class="form-control" id="pqwReasonForVisit" required placeholder="e.g. Toothache, Cleaning, Follow-up">
+                    </div>
+
+                    <div class="form-group">
+                        <label><input type="checkbox" id="pqwXRayOnly"> X-Ray Only Visit</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label><input type="checkbox" id="pqwIsEmergency"> Emergency (override schedule)</label>
+                    </div>
+                    <div class="form-group" id="pqwEmergencyGroup" style="display:none;">
+                        <label for="pqwEmergencyReason">Emergency Reason *</label>
+                        <input type="text" class="form-control" id="pqwEmergencyReason" placeholder="Describe the emergency reason">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pqwNotes">Notes (Optional)</label>
+                        <textarea class="form-control" id="pqwNotes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn-secondary" onclick="Modal.close('patientQuickWalkInModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" id="pqwSubmitBtn" onclick="PatientDetail.submitQuickWalkInFromPatient()">
+                    <i class="fas fa-check"></i> Check In Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (!localStorage.getItem("dentaflow_jwt")) {
+            window.location.href = "/login.html";
+        }
+    </script>
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/currency.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/patient-clinical.js"></script>
+    <script src="/js/patient-billing.js"></script>
+    <script src="/js/patient-detail.js"></script>
+    <script src="/js/whatsapp-service.js"></script>
+</body>
+
+</html>

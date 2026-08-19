@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michigan Dental Clinic System | Staff Scheduling - Manage dentist availability, shifts, and time-off requests">
+    <title>Michigan Dental Clinic System | Staff Scheduling</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ── Calendar Grid ── */
+        .schedule-calendar {
+            display: grid;
+            grid-template-columns: 80px repeat(7, 1fr);
+            gap: 1px;
+            background: rgba(0,0,0,0.06);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            min-height: 480px;
+        }
+        .cal-header {
+            background: var(--bg-card);
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+        .cal-header.today { color: var(--primary); background: rgba(108,99,255,0.06); }
+        .cal-time {
+            background: var(--bg-card);
+            padding: 8px 6px;
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+            text-align: right;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end;
+        }
+        .cal-cell {
+            background: var(--bg-card);
+            min-height: 48px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .cal-cell:hover { background: rgba(108,99,255,0.04); }
+        .cal-block {
+            position: absolute;
+            left: 3px; right: 3px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            border-left: 3px solid;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .cal-block:hover { transform: scale(1.03); box-shadow: var(--shadow-md); }
+        .cal-block.shift {
+            background: rgba(108,99,255,0.12);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+        .cal-block.timeoff {
+            background: rgba(239,68,68,0.12);
+            border-left-color: var(--danger);
+            color: var(--danger);
+        }
+        .cal-block.availability {
+            background: rgba(16,185,129,0.12);
+            border-left-color: var(--success);
+            color: var(--success);
+        }
+
+        /* ── Dentist selector ── */
+        .dentist-selector {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: var(--space-lg);
+        }
+        .dentist-chip {
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: 1.5px solid rgba(0,0,0,0.1);
+            background: var(--bg-card);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dentist-chip:hover { border-color: var(--primary); color: var(--primary); }
+        .dentist-chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .dentist-chip .chip-avatar {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.6rem; font-weight: 700;
+        }
+        .dentist-chip.active .chip-avatar { background: rgba(255,255,255,0.3); }
+
+        /* ── Week nav ── */
+        .week-nav {
+            display: flex; align-items: center; gap: 12px; margin-bottom: var(--space-md);
+        }
+        .week-nav button {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.1);
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .week-nav button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .week-nav .week-label { font-weight: 700; font-size: 1rem; }
+
+        /* ── Time-off table ── */
+        .timeoff-status { padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+        .timeoff-status.PENDING { background: rgba(245,158,11,0.15); color: var(--warning); }
+        .timeoff-status.APPROVED { background: rgba(16,185,129,0.15); color: var(--success); }
+        .timeoff-status.REJECTED { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+        /* ── Availability template pills ── */
+        .avail-day-row {
+            display: flex; gap: 8px; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.04);
+        }
+        .avail-day-label { width: 80px; font-weight: 600; font-size: 0.85rem; }
+        .avail-slot {
+            background: rgba(16,185,129,0.1);
+            color: var(--success);
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex; gap: 6px; align-items: center;
+        }
+        .avail-slot .remove-slot {
+            cursor: pointer; opacity: 0.5;
+            transition: opacity 0.15s;
+        }
+        .avail-slot .remove-slot:hover { opacity: 1; }
+
+        /* ── Legend ── */
+        .legend { display: flex; gap: 16px; margin-bottom: var(--space-md); flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); }
+        .legend-dot {
+            width: 10px; height: 10px;
+            border-radius: 3px;
+        }
+        .legend-dot.shift { background: var(--primary); }
+        .legend-dot.availability { background: var(--success); }
+        .legend-dot.timeoff { background: var(--danger); }
+
+        .view-toggle { display: flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(0,0,0,0.1); }
+        .view-toggle button {
+            padding: 6px 16px; border: none; background: var(--bg-card);
+            font-size: 0.82rem; font-weight: 600; cursor: pointer;
+            transition: all 0.15s;
+        }
+        .view-toggle button.active { background: var(--primary); color: #fff; }
+    </style>
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('dentaflow_jwt')) { window.location.href = '/login.html'; }
+    </script>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="top-header__breadcrumb">Operations / <span>Staff Scheduling</span></div>
+                </div>
+                <div class="top-header__right">
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <!-- Role-Specific Welcome Banner -->
+                <div id="welcomeBanner" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 24px; margin-bottom: 24px;">
+                    <div style="display: flex; align-items: flex-start; gap: 16px;">
+                        <div id="welcomeIcon" style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; flex-shrink: 0;">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div>
+                            <h3 id="welcomeTitle" style="font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: 6px;">Staff Scheduling</h3>
+                            <p id="welcomeText" style="font-size: 0.88rem; color: #64748b; line-height: 1.6; margin: 0;">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <div class="page-header__actions" id="headerActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <!-- Actions populated by JS based on role -->
+                    </div>
+                </div>
+
+                <!-- View Controls -->
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                    <div class="view-toggle" id="viewToggle">
+                        <!-- Views populated by JS based on role -->
+                    </div>
+                    <div class="legend" id="legend">
+                        <div class="legend-item"><div class="legend-dot shift"></div> Working</div>
+                        <div class="legend-item"><div class="legend-dot timeoff"></div> Time Off</div>
+                    </div>
+                </div>
+
+                <!-- Dentist Selector (Admin/Receptionist only) -->
+                <div id="dentistFilterSection" style="margin-bottom: 16px;">
+                    <label style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: block;">Filter by Dentist</label>
+                    <div class="dentist-selector" id="dentistSelector">
+                        <div class="dentist-chip active" data-id="all">All Dentists</div>
+                    </div>
+                </div>
+
+                <!-- Admin Tools Card -->
+                <div id="adminToolsCard" style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: none; align-items: center; gap: 16px;">
+                    <div style="width: 40px; height: 40px; border-radius: 10px; background: #22c55e; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <h4 style="font-size: 0.95rem; font-weight: 700; color: #166534; margin-bottom: 2px;">Auto-Generate Shifts</h4>
+                        <p style="font-size: 0.82rem; color: #166534; margin: 0;">Create shifts based on dentist availability templates.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select id="generateWeeks" class="form-control" style="width: auto; padding: 6px 12px; font-size: 0.85rem;">
+                            <option value="1">1 Week</option>
+                            <option value="2">2 Weeks</option>
+                            <option value="4">1 Month</option>
+                            <option value="8">2 Months</option>
+                            <option value="12">3 Months</option>
+                        </select>
+                        <button onclick="scheduling.generateShifts()" class="btn btn-primary" style="background: linear-gradient(135deg, #22c55e, #16a34a); border: none; white-space: nowrap;">
+                            Generate
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Calendar View -->
+                <div id="calendarView" class="card" style="padding: 0; overflow: auto;">
+                    <div style="padding: var(--space-md) var(--space-lg); border-bottom: 1px solid rgba(0,0,0,0.06); background: #fafafc;">
+                        <div class="week-nav">
+                            <button onclick="scheduling.prevWeek()" title="Previous week"><i class="fas fa-chevron-left"></i></button>
+                            <span class="week-label" id="weekLabel">Apr 6 - 12, 2026</span>
+                            <button onclick="scheduling.nextWeek()" title="Next week"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="schedule-calendar" id="calendarGrid">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- My Availability View (Dentist) -->
+                <div id="myAvailabilityView" class="card" style="display: none; padding: var(--space-lg);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <div style="display: flex; align-items: flex-start; gap: 16px; padding: 16px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #93c5fd; border-radius: 12px; flex: 1;">
+                            <div style="width: 40px; height: 40px; border-radius: 10px; background: #3b82f6; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #1e40af; margin-bottom: 4px;">Set Your Weekly Schedule</h4>
+                                <p style="font-size: 0.85rem; color: #3b82f6; margin: 0; line-height: 1.5;">
+                                    Submit your availability for admin approval. Once approved, shifts will be generated automatically.
+                                </p>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="Modal.open('availabilityModal')" style="white-space: nowrap; margin-left: 16px;">
+                            <i class="fas fa-calendar-plus"></i> Set Availability
+                        </button>
+                    </div>
+
+                    <h3 style="margin-bottom: var(--space-md);">My Weekly Availability</h3>
+                    <div id="myAvailabilityTable">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Availability View (Admin) -->
+                <div id="availabilityView" class="card" style="display: none;">
+                    <div style="padding: var(--space-lg); border-bottom: 1px solid rgba(0,0,0,0.06); background: #fafafc;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3>Availability Templates</h3>
+                            <button class="btn btn-secondary" onclick="Modal.open('availabilityModal')">
+                                <i class="fas fa-plus"></i> Set Availability
+                            </button>
+                        </div>
+                    </div>
+                    <div id="availabilityTable" style="padding: var(--space-md);"></div>
+                </div>
+
+                <!-- Time Off View -->
+                <div id="timeOffView" class="card" style="display: none;">
+                    <div style="padding: var(--space-lg); border-bottom: 1px solid rgba(0,0,0,0.06); background: #fafafc; display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="margin: 0;">Time-Off Requests</h3>
+                        <button class="btn btn-primary" id="requestTimeOffBtn" style="display: none;" onclick="Modal.open('timeOffModal')">
+                            <i class="fas fa-calendar-minus"></i> Request Time Off
+                        </button>
+                    </div>
+                    <div class="data-table-wrapper" style="padding: var(--space-md);">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th id="thStaffMember">Staff Member</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                    <th id="thActions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="timeOffTableBody">
+                                <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-tertiary);">Loading time-off requests…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Availability Modal -->
+    <div class="modal-overlay" id="availabilityModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Set Weekly Availability</h3>
+                <button class="modal__close" onclick="Modal.close('availabilityModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal__body">
+                <form id="availabilityForm" onsubmit="scheduling.saveAvailability(event)">
+                    <div class="form-group" id="availDentistGroup">
+                        <label for="availDentist">Dentist *</label>
+                        <select class="form-control" id="availDentist" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="availDay">Day of Week *</label>
+                        <select class="form-control" id="availDay" required>
+                            <option value="">Select day</option>
+                            <option value="MONDAY">Monday</option>
+                            <option value="TUESDAY">Tuesday</option>
+                            <option value="WEDNESDAY">Wednesday</option>
+                            <option value="THURSDAY">Thursday</option>
+                            <option value="FRIDAY">Friday</option>
+                            <option value="SATURDAY">Saturday</option>
+                            <option value="SUNDAY">Sunday</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="availStartTime">Start Time *</label>
+                            <input class="form-control" type="time" id="availStartTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="availEndTime">End Time *</label>
+                            <input class="form-control" type="time" id="availEndTime" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn-secondary" onclick="Modal.close('availabilityModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary" form="availabilityForm">Save Availability</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Time Off Modal -->
+    <div class="modal-overlay" id="timeOffModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Request Time Off</h3>
+                <button class="modal__close" onclick="Modal.close('timeOffModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal__body">
+                <form id="timeOffForm" onsubmit="scheduling.saveTimeOff(event)">
+                    <div class="form-group" id="timeOffDentistGroup">
+                        <label for="timeOffDentist">Dentist *</label>
+                        <select class="form-control" id="timeOffDentist" required></select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="timeOffStart">Start Date *</label>
+                            <input class="form-control" type="date" id="timeOffStart" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeOffEnd">End Date *</label>
+                            <input class="form-control" type="date" id="timeOffEnd" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="timeOffReason">Reason *</label>
+                        <textarea class="form-control" id="timeOffReason" rows="3" required placeholder="Reason for time off"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn-secondary" onclick="Modal.close('timeOffModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary" form="timeOffForm">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/staff-scheduling.js"></script>
+</body>
+
+</html>

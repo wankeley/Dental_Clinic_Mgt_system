@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Michigan Dental Clinic System | Appointments" />
+    <title>Michigan Dental Clinic System | Appointments</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ═══════════════════════════════════════════════════════
+           Calendar Event Status Colors
+           ═══════════════════════════════════════════════════════ */
+
+        /* Grey = Scheduled (deep grey, with high-contrast white text) */
+        .cal-event.status-SCHEDULED {
+            background: #808080 !important;
+            color: #ffffff !important;
+            border-left: 4px solid #9ca3af !important;
+        }
+
+        .cal-event.status-SCHEDULED .cal-status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        .cal-event.status-SCHEDULED .cal-patient-name,
+        .cal-event.status-SCHEDULED .cal-appt-reason,
+        .cal-event.status-SCHEDULED .cal-event-time,
+        .cal-event.status-SCHEDULED .cal-time-text {
+            color: #ffffff !important;
+        }
+
+        /* Slightly lighter grey = Confirmed */
+        .cal-event.status-CONFIRMED {
+            background: #6b7280 !important;
+            color: #ffffff !important;
+            border-left: 4px solid #d1d5db !important;
+        }
+
+        .cal-event.status-CONFIRMED .cal-status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        /* Green = Waiting / In Treatment / In Progress */
+        .cal-event.status-IN_PROGRESS,
+        .cal-event.status-IN_TREATMENT,
+        .cal-event.status-WAITING {
+            background: #15803d !important;
+            color: #ffffff !important;
+            border-left: 4px solid #4ade80 !important;
+        }
+
+        .cal-event.status-IN_PROGRESS .cal-status-badge,
+        .cal-event.status-IN_TREATMENT .cal-status-badge,
+        .cal-event.status-WAITING .cal-status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        /* Blue = Completed */
+        .cal-event.status-COMPLETED {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border-left: 4px solid #93c5fd !important;
+        }
+
+        .cal-event.status-COMPLETED .cal-status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        /* Red = Cancelled / No Show */
+        .cal-event.status-CANCELLED,
+        .cal-event.status-NO_SHOW {
+            background: #dc2626 !important;
+            color: #ffffff !important;
+            border-left: 4px solid #f87171 !important;
+        }
+
+        .cal-event.status-CANCELLED .cal-status-badge,
+        .cal-event.status-NO_SHOW .cal-status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        /* Special & Emergency Events colors */
+        .cal-event.special-event {
+            background: #8b5cf6 !important;
+            color: #ffffff !important;
+            border-left: 4px solid #ddd6fe !important;
+        }
+
+        .cal-event.is-emergency-appt {
+            background: #ea580c !important;
+            color: #ffffff !important;
+            border-left: 4px solid #ffedd5 !important;
+        }
+
+        .cal-event.is-emergency-appt .cal-patient-name,
+        .cal-event.is-emergency-appt .cal-appt-reason,
+        .cal-event.special-event .cal-patient-name,
+        .cal-event.special-event .cal-appt-reason {
+            color: #ffffff !important;
+        }
+
+        /* Short event adjustments (duration < 60 mins) */
+        .cal-event.is-short-event .cal-event-meta-row {
+            display: none !important;
+        }
+
+        .cal-event.is-short-event {
+            padding: 2px 4px !important;
+            justify-content: center !important;
+        }
+
+        /* Inactive and Disabled Grid Cells overrides */
+        .calendar-grid__cell.is-disabled {
+            background: rgba(0, 0, 0, 0.05) !important;
+            opacity: 1 !important;
+            cursor: not-allowed;
+        }
+
+        .calendar-grid__cell.is-out-of-hours {
+            background: rgba(0, 0, 0, 0.02) !important;
+            opacity: 1 !important;
+        }
+
+        /* Status badge on card */
+
+        .cal-status-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 1px 4px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.25);
+            color: inherit;
+            white-space: nowrap;
+        }
+
+        /* Clinical Notes Indicator */
+
+        .clinical-note-indicator {
+            background: rgba(255, 255, 255, 0.25);
+            color: inherit;
+            padding: 1px 3px;
+            border-radius: 3px;
+            font-size: 0.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+
+        /* Compact Calendar Card Layout */
+
+        .cal-event {
+            padding: 4px 6px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            gap: 0 !important;
+            min-height: 24px !important;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .cal-event:hover {
+            transform: scale(1.02);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+            z-index: 50 !important;
+        }
+
+        .cal-event-header {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .cal-event-title-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .cal-patient-name {
+            font-weight: 700;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-grow: 1;
+        }
+
+        .cal-event-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 1px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .cal-event {
+            contain: content;
+        }
+
+        .cal-appt-reason {
+            font-size: 0.65rem;
+            opacity: 0.85;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-grow: 1;
+        }
+
+        /* Ensure badges don't grow too large */
+
+        .cal-status-badge {
+            font-size: 0.55rem !important;
+            padding: 0 3px !important;
+            height: 14px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem("dentaflow_jwt")) {
+            window.location.href = "/login.html";
+        }
+    </script>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </button>
+                    <div class="top-header__breadcrumb">
+                        Home / <span>Appointments</span>
+                    </div>
+                </div>
+                <div class="top-header__right">
+                    <div class="top-header__search">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        <input type="text" placeholder="Search appointments…" id="globalSearch" />
+                    </div>
+                    <button class="header-icon-btn" title="Notifications">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 01-3.46 0" />
+                        </svg>
+                        <span class="badge"></span>
+                    </button>
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header__title">Appointments</h1>
+                        <p class="page-header__subtitle">
+                            Schedule and manage patient visits
+                        </p>
+                    </div>
+                    <div class="page-header__actions" data-permission="APPOINTMENT_EDIT">
+                        <button class="btn btn-primary" onclick="ApptPage.openBookModal()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19" />
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                            Book Appointment
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Calendar Controls -->
+                <div class="calendar-header">
+                    <div class="calendar-header__nav">
+                        <button class="btn btn-ghost btn-sm" onclick="ApptPage.prevWeek()">
+                            ← Prev
+                        </button>
+                        <h3 class="calendar-header__title" id="calendarTitle">
+                            March 2026
+                        </h3>
+                        <button class="btn btn-ghost btn-sm" onclick="ApptPage.nextWeek()">
+                            Next →
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="ApptPage.today()">
+                            Today
+                        </button>
+                    </div>
+                    <div class="calendar-header__views">
+                        <button class="calendar-view-btn active" data-view="week"
+                            onclick="ApptPage.switchView('week', this)">
+                            Week
+                        </button>
+                        <button class="calendar-view-btn" data-view="agenda"
+                            onclick="ApptPage.switchView('agenda', this)">
+                            Agenda
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div style="
+                            display: flex;
+                            gap: var(--space-md);
+                            margin-bottom: var(--space-lg);
+                            flex-wrap: wrap;
+                        ">
+                    <select class="form-control" style="width: 180px" id="filterStatus"
+                        onchange="ApptPage.loadAppointments()">
+                        <option value="">All Statuses</option>
+                        <option value="SCHEDULED">Scheduled</option>
+                        <option value="CONFIRMED">Confirmed</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                    <select class="form-control" style="width: 180px" id="filterPriority"
+                        onchange="ApptPage.loadAppointments()">
+                        <option value="">All Priorities</option>
+                        <option value="ROUTINE">Routine</option>
+                        <option value="FOLLOW_UP">Follow-Up</option>
+                        <option value="URGENT">Urgent</option>
+                        <option value="EMERGENCY">Emergency</option>
+                    </select>
+                    <select class="form-control" style="width: 160px" id="filterRoom"
+                        onchange="ApptPage.loadAppointments()">
+                        <option value="">All Rooms</option>
+                    </select>
+                </div>
+
+                <!-- Week Calendar View -->
+                <div class="card" id="calendarWeekView">
+                    <div class="card__body" style="padding: 0; overflow-x: auto">
+                        <div class="calendar-grid" id="calendarGrid">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agenda / List View -->
+                <div class="card" id="calendarAgendaView" style="display: none">
+                    <div class="card__body" style="padding: 0">
+                        <div class="data-table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Patient</th>
+                                        <th>Date & Time</th>
+                                        <th>Dentist</th>
+                                        <th>Room</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                        <th>Priority</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="agendaTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="bookAppointmentModal" data-permission="APPOINTMENT_EDIT">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Book New Appointment</h3>
+                <button class="modal__close" onclick="Modal.close('bookAppointmentModal')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal__body">
+                <form id="bookAppointmentForm" onsubmit="ApptPage.bookAppointment(event)">
+                    <div class="form-group" id="aPatientSearchGroup">
+                        <label for="aPatientSearch">Patient *</label>
+                        <input class="form-control" type="text" id="aPatientSearch" placeholder="Search patient name…"
+                            autocomplete="off" required />
+                        <div id="patientSearchResults" style="
+                                    border: 1px solid rgba(0, 0, 0, 0.06);
+                                    border-radius: var(--radius-md);
+                                    max-height: 150px;
+                                    overflow-y: auto;
+                                    display: none;
+                                    margin-top: 4px;
+                                "></div>
+                        <input type="hidden" id="aPatientId" />
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label"
+                            style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:4px;margin-bottom:12px;">
+                            <input type="checkbox" id="aNewPatientToggle" />
+                            <span style="font-weight:600;color:var(--primary);">Register a new patient instead</span>
+                        </label>
+                    </div>
+                    <div id="aNewPatientFields"
+                        style="display:none; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md); margin-bottom: var(--space-md); background: rgba(0,0,0,0.01);">
+                        <h4
+                            style="margin-top:0; margin-bottom:12px; font-size:0.9rem; color:var(--primary); font-weight:700;">
+                            New Patient Information</h4>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="aNewFirstName">First Name *</label>
+                                <input type="text" class="form-control" id="aNewFirstName" placeholder="First name">
+                            </div>
+                            <div class="form-group">
+                                <label for="aNewLastName">Last Name *</label>
+                                <input type="text" class="form-control" id="aNewLastName" placeholder="Last name">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="aNewDob">Date of Birth</label>
+                                <input type="date" class="form-control" id="aNewDob">
+                            </div>
+                            <div class="form-group">
+                                <label for="aNewGender">Gender</label>
+                                <select class="form-control" id="aNewGender">
+                                    <option value="">Select...</option>
+                                    <option value="MALE">Male</option>
+                                    <option value="FEMALE">Female</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="aNewPhone">Phone *</label>
+                                <input type="tel" class="form-control" id="aNewPhone" placeholder="Phone number">
+                            </div>
+                            <div class="form-group">
+                                <label for="aNewEmail">Email</label>
+                                <input type="email" class="form-control" id="aNewEmail" placeholder="Email address">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="aNewAddress">Residential Address</label>
+                            <textarea class="form-control" id="aNewAddress" rows="2"
+                                placeholder="Home address"></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="aNewNationality">Nationality</label>
+                                <input type="text" class="form-control" id="aNewNationality" placeholder="Ghanaian">
+                            </div>
+                            <div class="form-group">
+                                <label for="aNewOccupation">Occupation</label>
+                                <input type="text" class="form-control" id="aNewOccupation"
+                                    placeholder="e.g. Teacher, Engineer">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="aNewEmergencyContact">Emergency Contact</label>
+                            <input type="text" class="form-control" id="aNewEmergencyContact"
+                                placeholder="Name and phone">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="aNewReferral">Referral Source</label>
+                            <input type="text" class="form-control" id="aNewReferral"
+                                placeholder="How did they hear about us?">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="aDentistId">Dentist *</label>
+                        <select class="form-control" id="aDentistId" required>
+                            <option value="">Select Dentist…</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="aStartTime">Start Time *</label>
+                            <input class="form-control" type="datetime-local" id="aStartTime" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="aEndTime">End Time *</label>
+                            <input class="form-control" type="datetime-local" id="aEndTime" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="aPriority">Priority</label>
+                            <select class="form-control" id="aPriority">
+                                <option value="ROUTINE">Routine</option>
+                                <option value="FOLLOW_UP">Follow-Up</option>
+                                <option value="URGENT">Urgent</option>
+                                <option value="EMERGENCY">Emergency</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="aStatus">Status</label>
+                            <select class="form-control" id="aStatus">
+                                <option value="SCHEDULED">Scheduled</option>
+                                <option value="CONFIRMED">Confirmed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="aReason">Reason for Visit *</label>
+                        <input class="form-control" type="text" id="aReason" required
+                            placeholder="e.g., Routine checkup" />
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input type="checkbox" id="aXRayOnly" />
+                            <span><i class="fa-solid fa-x-ray" style="margin-right:4px;color:#8b5cf6;"></i> X-Ray only
+                                visit</span>
+                        </label>
+                        <small style="color:var(--text-tertiary);font-size:0.78rem;">Check for patients who only need
+                            radiographs — no dentist chair time required.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="aRoom">Room (Optional)</label>
+                        <select class="form-control" id="aRoom">
+                            <option value="">Select Room…</option>
+                        </select>
+                    </div>
+                    <div id="aOutOfHoursWarning"
+                        style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:var(--radius-md);margin-bottom:var(--space-md);font-size:0.85rem;color:#9a3412;">
+                        <i class="fa-solid fa-clock" style="margin-right:6px;"></i>
+                        This time slot is outside standard clinic hours (8:00 AM – 4:00 PM).
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input type="checkbox" id="aOutOfWorkingHours" />
+                            <span>Out of working hours</span>
+                        </label>
+                        <small style="color:var(--text-tertiary);font-size:0.78rem;">Required when booking before 8 AM
+                            or after 4 PM.</small>
+                    </div>
+                    <div class="form-group" id="aOutOfWorkingHoursGroup" style="display:none;">
+                        <label for="aOutOfWorkingReason">Reason for out-of-hours booking *</label>
+                        <textarea class="form-control" id="aOutOfWorkingReason" rows="2"
+                            placeholder="Explain why this appointment is outside 8 AM – 4 PM…"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="aNotes">Notes (Optional)</label>
+                        <textarea class="form-control" id="aNotes" rows="2"
+                            placeholder="Additional notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" onclick="Modal.close('bookAppointmentModal')">
+                    Cancel
+                </button>
+                <button class="btn btn-primary" type="submit" form="bookAppointmentForm">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Book Appointment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Appointment Modal -->
+    <div class="modal-overlay" id="editAppointmentModal" data-permission="APPOINTMENT_EDIT">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Edit Appointment</h3>
+                <button class="modal__close" onclick="Modal.close('editAppointmentModal')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal__body">
+                <form id="editAppointmentForm" onsubmit="ApptPage.updateAppointment(event)">
+                    <input type="hidden" id="eApptId" />
+                    <div class="form-group">
+                        <label for="ePatientName">Patient</label>
+                        <input class="form-control" type="text" id="ePatientName" disabled />
+                    </div>
+                    <div class="form-group">
+                        <label for="eDentistId">Dentist *</label>
+                        <select class="form-control" id="eDentistId" required>
+                            <option value="">Select Dentist…</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="eStartTime">Start Time *</label>
+                            <input class="form-control" type="datetime-local" id="eStartTime" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="eEndTime">End Time *</label>
+                            <input class="form-control" type="datetime-local" id="eEndTime" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ePriority">Priority</label>
+                            <select class="form-control" id="ePriority">
+                                <option value="ROUTINE">Routine</option>
+                                <option value="FOLLOW_UP">Follow-Up</option>
+                                <option value="URGENT">Urgent</option>
+                                <option value="EMERGENCY">Emergency</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="eStatus">Status</label>
+                            <select class="form-control" id="eStatus">
+                                <option value="SCHEDULED">Scheduled</option>
+                                <option value="CONFIRMED">Confirmed</option>
+                                <option value="IN_PROGRESS">In Progress</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="CANCELLED">Cancelled</option>
+                                <option value="NO_SHOW">No Show</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="eReason">Reason for Visit</label>
+                        <input class="form-control" type="text" id="eReason"
+                            placeholder="e.g., Routine checkup, Toothache" />
+                    </div>
+                    <div class="form-group">
+                        <label for="eRoom">Room</label>
+                        <select class="form-control" id="eRoom">
+                            <option value="">Select Room…</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eNotes">Notes</label>
+                        <textarea class="form-control" id="eNotes" rows="2"
+                            placeholder="Additional notes about this appointment..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" onclick="Modal.close('editAppointmentModal')">
+                    Cancel
+                </button>
+                <button class="btn btn-primary" type="submit" form="editAppointmentForm">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointment Details Modal -->
+    <div class="modal-overlay" id="apptDetailModal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Appointment Details</h3>
+                <button class="modal__close" onclick="Modal.close('apptDetailModal')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal__body">
+                <div id="apptDetailContent">
+                    <!-- Content populated by JS -->
+                </div>
+            </div>
+            <div class="modal__footer" id="apptDetailFooter">
+                <button class="btn btn-secondary" type="button" onclick="Modal.close('apptDetailModal')">Close</button>
+                <button class="btn btn-primary" type="button" id="editApptBtn" style="display:none;"
+                    onclick="ApptPage.openEditFromDetail()">
+                    <i class="fas fa-edit" style="margin-right:4px;"></i> Edit Appointment
+                </button>
+                <button class="btn btn-warning" type="button" id="reassignApptBtn" style="display:none;"
+                    onclick="ApptPage.openReassignModal()">
+                    <i class="fas fa-exchange-alt" style="margin-right:4px;"></i> Reassign
+                </button>
+                <button class="btn btn-danger" type="button" id="cancelApptBtn" style="display:none;"
+                    onclick="ApptPage.cancelAppointment()">
+                    Cancel Appointment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reassign Appointment Modal -->
+    <div class="modal-overlay" id="reassignApptModal">
+        <div class="modal" style="max-width: 420px;">
+            <div class="modal__header">
+                <h3 class="modal__title"><i class="fas fa-exchange-alt" style="margin-right:8px;"></i>Reassign
+                    Appointment</h3>
+                <button class="modal__close" onclick="Modal.close('reassignApptModal')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal__body">
+                <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:16px;">Select a new dentist to
+                    reassign this appointment to.</p>
+                <div class="form-group">
+                    <label for="reassignDentistId">New Dentist *</label>
+                    <select class="form-control" id="reassignDentistId" required>
+                        <option value="">Select Dentist…</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" onclick="Modal.close('reassignApptModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="ApptPage.submitReassign()">
+                    <i class="fas fa-check" style="margin-right:4px;"></i> Reassign
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/appointments.js"></script>
+</body>
+
+</html>

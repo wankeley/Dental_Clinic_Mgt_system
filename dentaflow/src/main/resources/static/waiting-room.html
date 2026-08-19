@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michigan Dental Clinic System | Waiting Room - Real-time patient queue management">
+    <title>Michigan Dental Clinic | Patient Check-In</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .queue-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--space-md);
+            margin-bottom: var(--space-xl);
+        }
+        @media (max-width: 768px) { .queue-stats { grid-template-columns: repeat(2, 1fr); } }
+        .q-stat {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            border: 1px solid rgba(0,0,0,0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .q-stat:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .q-stat-icon {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+        }
+        .q-stat-icon.waiting { background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05)); color: var(--warning); }
+        .q-stat-icon.serving { background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(108,99,255,0.05)); color: var(--primary); }
+        .q-stat-icon.done { background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05)); color: var(--success); }
+        .q-stat-icon.time { background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(59,130,246,0.05)); color: var(--info); }
+        .q-stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+        .q-stat-label { font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px; }
+
+        /* Simplified Waiting List */
+        .waiting-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+        }
+        
+        .waiting-item {
+            background: var(--bg-card);
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+        .waiting-item:hover { box-shadow: var(--shadow-md); }
+        .waiting-item-info { display: flex; align-items: center; gap: 14px; }
+        .waiting-item-avatar {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.95rem;
+        }
+        .waiting-item-name { font-weight: 700; font-size: 1rem; }
+        .waiting-item-meta { font-size: 0.82rem; color: var(--text-secondary); }
+
+        .empty-col {
+            text-align: center;
+            padding: 40px 16px;
+            color: var(--text-tertiary);
+            font-size: 0.82rem;
+        }
+        .empty-col i { font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.3; }
+
+        /* Patient Arrived Button - Large, Touch-Friendly */
+        .btn-patient-arrived {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            min-height: 48px;
+        }
+
+        .btn-patient-arrived:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-patient-arrived:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-patient-arrived.checked-in {
+            background: #6b7280;
+            cursor: default;
+        }
+
+        /* Check-in panel */
+        .checkin-panel {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0,0,0,0.06);
+            padding: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+        .appt-checkin-list { display: flex; flex-direction: column; gap: 8px; margin-top: var(--space-md); }
+        .appt-checkin-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(0,0,0,0.06);
+            transition: all 0.15s;
+        }
+        .appt-checkin-item:hover { background: rgba(108,99,255,0.03); }
+        .appt-checkin-item .appt-info { display: flex; align-items: center; gap: 12px; }
+        .appt-checkin-item .appt-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.72rem; font-weight: 700;
+        }
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            display: inline-block;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('dentaflow_jwt')) { window.location.href = '/login.html'; }
+    </script>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="top-header__breadcrumb">Operations / <span>Waiting Room</span></div>
+                </div>
+                <div class="top-header__right">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="pulse-dot"></span>
+                        <span style="font-size:0.82rem;font-weight:600;color:var(--success);">Live</span>
+                    </div>
+                    <a href="/queue-kiosk.html" target="_blank" class="btn btn-secondary" style="padding:6px 14px;font-size:0.8rem;">
+                        <i class="fas fa-tv"></i> Open Kiosk
+                    </a>
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header__title">Patient Check-In</h1>
+                        <p class="page-header__subtitle">Mark patient arrivals and view the current queue</p>
+                    </div>
+                    <div class="page-header__actions">
+                        <button class="btn btn-primary" onclick="queue.loadQueue()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <button class="btn btn-secondary" onclick="queue.openQuickWalkInModal()">
+                            <i class="fas fa-user-plus"></i> Quick Walk-in
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="queue-stats">
+                    <div class="q-stat">
+                        <div class="q-stat-icon waiting"><i class="fas fa-users"></i></div>
+                        <div>
+                            <div class="q-stat-value" id="statWaiting">0</div>
+                            <div class="q-stat-label">Waiting</div>
+                        </div>
+                    </div>
+                    <div class="q-stat">
+                        <div class="q-stat-icon serving"><i class="fas fa-user-check"></i></div>
+                        <div>
+                            <div class="q-stat-value" id="statInProgress">0</div>
+                            <div class="q-stat-label">Being Seen</div>
+                        </div>
+                    </div>
+                    <div class="q-stat">
+                        <div class="q-stat-icon done"><i class="fas fa-check-circle"></i></div>
+                        <div>
+                            <div class="q-stat-value" id="statCompleted">0</div>
+                            <div class="q-stat-label">Completed Today</div>
+                        </div>
+                    </div>
+                    <div class="q-stat">
+                        <div class="q-stat-icon time"><i class="fas fa-clock"></i></div>
+                        <div>
+                            <div class="q-stat-value" id="statAvgWait">--</div>
+                            <div class="q-stat-label">Avg. Wait (min)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Check-In Panel -->
+                <div class="checkin-panel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <h3 style="margin:0;"><i class="fas fa-clipboard-check" style="color:var(--primary);margin-right:8px;"></i>Today's Appointments - Quick Check-In</h3>
+                        <button class="btn btn-secondary" style="padding:6px 14px;font-size:0.8rem;" onclick="queue.loadTodayAppointments()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="appt-checkin-list" id="todayAppointments">
+                        <div class="empty-col"><i class="fas fa-calendar"></i> Loading appointments...</div>
+                    </div>
+                </div>
+
+                <!-- Currently Waiting -->
+                <div class="checkin-panel" id="waitingPanel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 style="margin:0;"><i class="fas fa-users" style="color:var(--warning);margin-right:10px;"></i>Currently Waiting</h3>
+                        <span style="font-size:0.85rem;color:var(--text-secondary);" id="waitingCountLabel">0 patients</span>
+                    </div>
+                    <div class="waiting-list" id="simplifiedQueue">
+                        <div class="empty-col"><i class="fas fa-couch"></i>No patients currently waiting</div>
+                    </div>
+                </div>
+
+                <!-- In Progress Treatment -->
+                <div class="checkin-panel" id="inProgressPanel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 style="margin:0;"><i class="fas fa-tooth" style="color:var(--success);margin-right:10px;"></i>In Progress Treatment</h3>
+                        <span style="font-size:0.85rem;color:var(--text-secondary);" id="inProgressCountLabel">0 patients</span>
+                    </div>
+                    <div class="waiting-list" id="inProgressQueue">
+                        <div class="empty-col"><i class="fas fa-tooth"></i>No patients currently in treatment</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Walk-in Modal -->
+    <div class="modal-overlay" id="quickWalkInModal">
+        <div class="modal" style="max-width: 650px;">
+            <div class="modal__header">
+                <h2 class="modal__title">Register Quick Walk-in</h2>
+                <button class="modal__close" onclick="Modal.close('quickWalkInModal')"></button>
+            </div>
+            <div class="modal__body" style="max-height: 75vh; overflow-y: auto; padding-right: 10px;">
+                <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:20px;">Use this for patients who arrived without an appointment. This will create a full profile and check them in immediately.</p>
+                
+                <form id="qwForm" onsubmit="event.preventDefault();">
+                    <!-- Patient Identification -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>First Name *</label>
+                            <input type="text" class="form-control" id="qwFirstName" required placeholder="John">
+                        </div>
+                        <div class="form-group">
+                            <label>Last Name *</label>
+                            <input type="text" class="form-control" id="qwLastName" required placeholder="Doe">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" class="form-control" id="qwDob">
+                        </div>
+                        <div class="form-group">
+                            <label>Gender</label>
+                            <select class="form-control" id="qwGender">
+                                <option value="">Select...</option>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone *</label>
+                            <input type="tel" class="form-control" id="qwPhone" required placeholder="020 000 0000">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" class="form-control" id="qwEmail" placeholder="john@example.com">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Residential Address</label>
+                        <textarea class="form-control" id="qwAddress" rows="2" placeholder="123 Main St, City, State"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nationality</label>
+                            <input type="text" class="form-control" id="qwNationality" placeholder="Ghanaian">
+                        </div>
+                        <div class="form-group">
+                            <label>Occupation</label>
+                            <input type="text" class="form-control" id="qwOccupation" placeholder="e.g. Teacher, Engineer">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Emergency Contact (Name & Phone)</label>
+                        <input type="text" class="form-control" id="qwEmergencyContact" placeholder="e.g. Jane Doe - 024 000 0000">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="qwReferral">Referral Source (Optional)</label>
+                            <input type="text" class="form-control" id="qwReferral" placeholder="e.g. Walk-in, Friend">
+                        </div>
+                        <div class="form-group">
+                            <label for="qwDentistSelect">Dentist *</label>
+                            <select class="form-control" id="qwDentistSelect" required>
+                                <option value="">-- Choose Provider --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="qwReasonForVisit">Reason for Visit *</label>
+                        <input type="text" class="form-control" id="qwReasonForVisit" required placeholder="e.g. Toothache, Cleaning">
+                    </div>
+
+                    <div id="qwOutOfHoursWarning" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:12px 16px;border-radius:var(--radius-md, 8px);margin-bottom:12px;font-size:0.85rem;color:#9a3412;">
+                        <i class="fa-solid fa-clock" style="margin-right:6px;"></i>
+                        <strong>Out of working hours.</strong> Walk-in appointments are only allowed between 8:00 AM – 4:00 PM. Please check "Emergency" below and provide a reason to proceed.
+                    </div>
+
+                    <div class="form-group">
+                        <label><input type="checkbox" id="qwXRayOnly"> X-Ray Only Visit</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label><input type="checkbox" id="qwIsEmergency"> Emergency (override schedule)</label>
+                    </div>
+                    <div class="form-group" id="qwEmergencyGroup" style="display:none;">
+                        <label for="qwEmergencyReason">Emergency Reason</label>
+                        <input type="text" class="form-control" id="qwEmergencyReason" placeholder="Describe the emergency">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="qwNotes">Notes (Optional)</label>
+                        <textarea class="form-control" id="qwNotes" rows="2" placeholder="Additional notes"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn-secondary" onclick="Modal.close('quickWalkInModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" id="qwSubmitBtn" onclick="queue.submitQuickWalkIn()">
+                    <i class="fas fa-check"></i> Check In
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/waiting-room.js"></script>
+</body>
+
+</html>

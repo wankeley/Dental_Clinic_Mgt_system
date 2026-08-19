@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michigan Dental Clinic System | Visit Summaries - After-visit receipts and summaries">
+    <title>Michigan Dental Clinic System | Visit Summaries</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: var(--space-lg);
+            min-height: 500px;
+        }
+        @media (max-width: 900px) { .summary-grid { grid-template-columns: 1fr; } }
+
+        /* Left panel — list */
+        .summary-list-panel {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .summary-list-header {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .summary-list-search {
+            padding: 8px var(--space-md);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+        .summary-list-search input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid rgba(0,0,0,0.08);
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            background: var(--bg-input);
+        }
+        .summary-list-body {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .summary-item {
+            padding: 14px var(--space-lg);
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .summary-item:hover { background: rgba(108,99,255,0.04); }
+        .summary-item.active { background: rgba(108,99,255,0.08); border-left: 3px solid var(--primary); }
+        .summary-item-name { font-weight: 700; font-size: 0.88rem; }
+        .summary-item-meta { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+        .summary-item-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 0.68rem;
+            font-weight: 600;
+        }
+        .badge-signed { background: rgba(16,185,129,0.15); color: var(--success); }
+        .badge-unsigned { background: rgba(245,158,11,0.15); color: var(--warning); }
+
+        /* Right panel — detail */
+        .summary-detail {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .detail-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: var(--space-lg);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+        .detail-body { padding: var(--space-lg); }
+        .detail-section {
+            margin-bottom: var(--space-lg);
+        }
+        .detail-section-title {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-tertiary);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .detail-section-content {
+            background: var(--bg-input);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .cost-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px 16px;
+            font-size: 0.88rem;
+        }
+        .cost-grid .cost-label { color: var(--text-secondary); }
+        .cost-grid .cost-value { text-align: right; font-weight: 700; }
+        .cost-grid .cost-total { border-top: 2px solid rgba(0,0,0,0.08); padding-top: 8px; }
+        .cost-grid .cost-total .cost-label { font-weight: 700; color: var(--text-primary); }
+
+        .empty-detail {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 400px;
+            color: var(--text-tertiary);
+        }
+        .empty-detail i { font-size: 3rem; margin-bottom: 16px; opacity: 0.2; }
+
+        /* Generate panel */
+        .generate-panel {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0,0,0,0.06);
+            padding: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('dentaflow_jwt')) { window.location.href = '/login.html'; }
+    </script>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="top-header__breadcrumb">Clinical / <span>Visit Summaries</span></div>
+                </div>
+                <div class="top-header__right">
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header__title">Visit Summaries</h1>
+                        <p class="page-header__subtitle">View and generate after-visit summaries and receipts for completed appointments.</p>
+                    </div>
+                </div>
+
+                <!-- Generate from Completed Appointment -->
+                <div class="generate-panel">
+                    <h3 style="margin-bottom: var(--space-sm);"><i class="fas fa-magic" style="color:var(--primary);margin-right:8px;"></i>Generate Summary from Appointment</h3>
+                    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:var(--space-md);">
+                        Select a completed appointment to auto-generate a visit summary from clinical notes, procedures, and billing data.
+                    </p>
+                    <div class="form-row" style="align-items:flex-end;">
+                        <div class="form-group" style="flex:2;">
+                            <label>Completed Appointment</label>
+                            <select id="generateAppointment" class="form-control">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:0;">
+                            <button class="btn btn-primary" onclick="visitSummary.generate()">
+                                <i class="fas fa-file-medical-alt"></i> Generate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Grid -->
+                <div class="summary-grid">
+                    <!-- Left panel: list -->
+                    <div class="summary-list-panel">
+                        <div class="summary-list-header">Recent Summaries</div>
+                        <div class="summary-list-search">
+                            <input type="text" placeholder="Search by patient name..." id="summarySearch"
+                                   oninput="visitSummary.handleSearch(this.value)">
+                        </div>
+                        <div class="summary-list-body" id="summaryList">
+                            <div style="padding:40px;text-align:center;color:var(--text-tertiary);font-size:0.85rem;">
+                                Loading summaries...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right panel: detail -->
+                    <div class="summary-detail" id="summaryDetail">
+                        <div class="empty-detail">
+                            <i class="fas fa-file-medical"></i>
+                            <p>Select a visit summary to view details</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/visit-summary.js"></script>
+    <script>visitSummary.init();</script>
+</body>
+
+</html>

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Michigan Dental Clinic System | Invoice Management"
+    />
+    <title>Michigan Dental Clinic System | Invoices</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <style>
+      /* ── Invoice-Specific Styles (supplement to design system) ── */
+
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--space-md);
+        margin-bottom: var(--space-xl);
+      }
+
+      .invoice-stat {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        padding: var(--space-lg);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        align-items: center;
+        gap: var(--space-md);
+        transition: all var(--transition-fast);
+      }
+
+      .invoice-stat:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+      }
+
+      .invoice-stat__icon {
+        width: 46px;
+        height: 46px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+      }
+
+      .invoice-stat__icon.purple {
+        background: var(--primary-ghost);
+        color: var(--primary);
+      }
+
+      .invoice-stat__icon.amber {
+        background: var(--warning-light);
+        color: var(--warning);
+      }
+
+      .invoice-stat__icon.blue {
+        background: var(--info-light);
+        color: var(--info);
+      }
+
+      .invoice-stat__icon.green {
+        background: var(--success-light);
+        color: var(--success);
+      }
+
+      .invoice-stat__info {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .invoice-stat__value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+
+      .invoice-stat__label {
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+
+      /* Filter Bar */
+      .filter-bar {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        padding: var(--space-lg);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        box-shadow: var(--shadow-sm);
+        margin-bottom: var(--space-lg);
+      }
+
+      .filter-bar__grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto;
+        gap: var(--space-md);
+        align-items: end;
+      }
+
+      .filter-bar__group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .filter-bar__label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-tertiary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      /* Action Buttons */
+      .action-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        font-size: 0.82rem;
+      }
+
+      .action-btn:hover {
+        background: var(--primary-ghost);
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      .table-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      /* Empty State */
+      .empty-state {
+        text-align: center;
+        padding: var(--space-2xl) var(--space-lg);
+        color: var(--text-secondary);
+      }
+
+      .empty-state-icon {
+        font-size: 2.5rem;
+        margin-bottom: var(--space-md);
+        opacity: 0.35;
+        color: var(--primary);
+      }
+
+      .empty-state-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text-primary);
+      }
+
+      .empty-state-desc {
+        font-size: 0.85rem;
+        color: var(--text-tertiary);
+      }
+
+      /* Badge variants for invoice statuses */
+      .badge-pending {
+        background: var(--warning-light);
+        color: var(--warning);
+      }
+
+      .badge-approved {
+        background: var(--info-light);
+        color: var(--info);
+      }
+
+      .badge-paid {
+        background: var(--success-light);
+        color: var(--success);
+      }
+
+      .badge-draft {
+        background: var(--bg-input);
+        color: var(--text-secondary);
+      }
+
+      .badge-cancelled {
+        background: var(--danger-light);
+        color: var(--danger);
+      }
+
+      /* Responsive Tweaks */
+      @media (max-width: 900px) {
+        .filter-bar__grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .filter-bar__grid {
+          grid-template-columns: 1fr;
+        }
+
+        .stats-row {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <script>
+      if (!localStorage.getItem("dentaflow_jwt")) {
+        window.location.href = "/login.html";
+      }
+    </script>
+    <div class="app-layout">
+      <!-- Sidebar (loaded dynamically via app.js) -->
+      <aside class="sidebar" id="sidebar"></aside>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <header class="top-header">
+          <div class="top-header__left">
+            <button class="top-header__toggle" id="sidebarToggle">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <div class="top-header__breadcrumb">
+              Home / <span>Invoices</span>
+            </div>
+          </div>
+          <div class="top-header__right">
+            <div class="top-header__search">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search invoices…"
+                id="globalSearch"
+              />
+            </div>
+            <button class="header-icon-btn" title="Notifications">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 01-3.46 0" />
+              </svg>
+              <span class="badge"></span>
+            </button>
+            <div class="header-avatar">DA</div>
+          </div>
+        </header>
+
+        <div class="page-content">
+          <!-- Page Header -->
+          <div class="page-header">
+            <div>
+              <h1 class="page-header__title">Invoice Management</h1>
+              <p class="page-header__subtitle">
+                View, approve, and manage invoices created by dentists
+              </p>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="stats-row" id="invoiceStats">
+            <div class="invoice-stat">
+              <div class="invoice-stat__icon purple">
+                <i class="fas fa-file-invoice"></i>
+              </div>
+              <div class="invoice-stat__info">
+                <span class="invoice-stat__value" id="statTotal">—</span>
+                <span class="invoice-stat__label">Total Invoices</span>
+              </div>
+            </div>
+            <div class="invoice-stat">
+              <div class="invoice-stat__icon amber">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="invoice-stat__info">
+                <span class="invoice-stat__value" id="statPending">—</span>
+                <span class="invoice-stat__label">Pending Approval</span>
+              </div>
+            </div>
+            <div class="invoice-stat">
+              <div class="invoice-stat__icon blue">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="invoice-stat__info">
+                <span class="invoice-stat__value" id="statApproved">—</span>
+                <span class="invoice-stat__label">Approved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="filter-bar">
+            <div class="filter-bar__grid">
+              <div class="filter-bar__group">
+                <label class="filter-bar__label">Search</label>
+                <div style="position: relative">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      color: var(--text-tertiary);
+                    "
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    type="text"
+                    id="searchInput"
+                    class="form-control"
+                    placeholder="Patient, Invoice #, or Dentist…"
+                    style="padding-left: 38px"
+                  />
+                </div>
+              </div>
+              <div class="filter-bar__group">
+                <label class="filter-bar__label">Date</label>
+                <input type="date" id="dateFilter" class="form-control" />
+              </div>
+              <div class="filter-bar__group">
+                <label class="filter-bar__label">Status</label>
+                <select id="statusFilter" class="form-control">
+                  <option value="">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="paid">Paid</option>
+                </select>
+              </div>
+              <div class="filter-bar__group" style="justify-content: flex-end">
+                <button
+                  class="btn btn-secondary btn-sm"
+                  onclick="clearFilters()"
+                  style="height: 40px"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Invoices Table -->
+          <div class="card">
+            <div class="card__body" style="padding: 0">
+              <div class="data-table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Invoice #</th>
+                      <th>Patient</th>
+                      <th>Dentist</th>
+                      <th>Date</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="invoicesTableBody">
+                    <!-- Skeleton rows while loading -->
+                    <tr>
+                      <td colspan="7">
+                        <div
+                          class="skeleton"
+                          style="height: 20px; width: 80%; margin: 8px auto"
+                        ></div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="7">
+                        <div
+                          class="skeleton"
+                          style="height: 20px; width: 60%; margin: 8px auto"
+                        ></div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="7">
+                        <div
+                          class="skeleton"
+                          style="height: 20px; width: 70%; margin: 8px auto"
+                        ></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice Detail Modal -->
+    <div class="modal-overlay" id="invoiceDetailModal">
+      <div class="modal" style="max-width: 700px">
+        <div class="modal__header">
+          <h3 class="modal__title">Invoice Details</h3>
+          <button
+            class="modal__close"
+            onclick="Modal.close('invoiceDetailModal')"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal__body" id="invoiceDetailContent">
+          <!-- Populated by JS -->
+        </div>
+        <div class="modal__footer">
+          <button
+            class="btn btn-secondary"
+            onclick="Modal.close('invoiceDetailModal')"
+          >
+            Close
+          </button>
+          <button
+            class="btn btn-primary"
+            id="printInvoiceBtn"
+            onclick="printInvoice()"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path
+                d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"
+              />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Print Invoice
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Approve Confirmation Modal -->
+    <div class="modal-overlay" id="approveModal">
+      <div class="modal" style="max-width: 500px">
+        <div class="modal__header">
+          <h3 class="modal__title">Approve Invoice</h3>
+          <button class="modal__close" onclick="Modal.close('approveModal')">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal__body">
+          <p
+            style="
+              color: var(--text-secondary);
+              margin-bottom: var(--space-md);
+              line-height: 1.6;
+            "
+          >
+            Are you sure you want to approve this invoice? This will change its
+            status to "Approved" and make it ready for payment processing.
+          </p>
+          <div id="approveModalInfo"></div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn-secondary" onclick="Modal.close('approveModal')">
+            Cancel
+          </button>
+          <button class="btn btn-primary" id="confirmApproveBtn">
+            Approve Invoice
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/currency.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/billing-receptionist.js"></script>
+  </body>
+</html>

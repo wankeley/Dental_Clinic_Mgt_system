@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michigan Dental Clinic System | Document Management" />
+    <title>Michigan Dental Clinic System | Documents</title>
+    <link rel="icon" type="image/x-icon" href="/components/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .doc-layout {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: var(--space-lg);
+            min-height: 600px;
+        }
+        @media (max-width: 768px) { .doc-layout { grid-template-columns: 1fr; } }
+
+        /* Sidebar filters */
+        .doc-sidebar {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0,0,0,0.06);
+            padding: var(--space-md);
+        }
+        .doc-sidebar h4 {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+            padding: 0 8px;
+        }
+        .cat-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .cat-item:hover { background: rgba(108,99,255,0.06); color: var(--text-primary); }
+        .cat-item.active { background: rgba(108,99,255,0.1); color: var(--primary); font-weight: 700; }
+        .cat-item i { width: 18px; text-align: center; font-size: 0.85rem; }
+        .cat-count {
+            margin-left: auto;
+            background: rgba(0,0,0,0.06);
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        /* Document grid */
+        .doc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: var(--space-md);
+        }
+        .doc-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            transition: all 0.2s;
+            cursor: default;
+        }
+        .doc-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .doc-card-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+        }
+        .doc-icon-pdf { background: rgba(239,68,68,0.1); color: #ef4444; }
+        .doc-icon-img { background: rgba(59,130,246,0.1); color: #3b82f6; }
+        .doc-icon-doc { background: rgba(108,99,255,0.1); color: var(--primary); }
+        .doc-icon-other { background: rgba(107,114,128,0.1); color: #6b7280; }
+
+        .doc-card-title {
+            font-weight: 700; font-size: 0.88rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-bottom: 6px;
+        }
+        .doc-card-meta {
+            font-size: 0.78rem; color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        .doc-card-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .doc-badge {
+            padding: 2px 8px; border-radius: 8px;
+            font-size: 0.68rem; font-weight: 600;
+        }
+        .doc-badge-cat { background: rgba(108,99,255,0.1); color: var(--primary); }
+        .doc-badge-ver { background: rgba(59,130,246,0.1); color: #3b82f6; }
+        .doc-badge-signed { background: rgba(16,185,129,0.1); color: var(--success); }
+        .doc-badge-archived { background: rgba(107,114,128,0.1); color: #6b7280; }
+
+        .doc-card-actions {
+            display: flex; gap: 6px; border-top: 1px solid rgba(0,0,0,0.06);
+            padding-top: 12px;
+        }
+        .doc-action-btn {
+            padding: 4px 10px; border-radius: 6px; border: none;
+            font-size: 0.72rem; font-weight: 600; cursor: pointer;
+            background: var(--bg-input); color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+        .doc-action-btn:hover { background: var(--primary); color: #fff; }
+        .doc-action-btn.danger:hover { background: var(--danger); }
+
+        /* Upload zone */
+        .upload-zone {
+            border: 2px dashed rgba(108,99,255,0.3);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: var(--space-lg);
+        }
+        .upload-zone:hover { border-color: var(--primary); background: rgba(108,99,255,0.03); }
+        .upload-zone.dragover { border-color: var(--primary); background: rgba(108,99,255,0.06); }
+        .upload-zone i { font-size: 2.5rem; color: var(--primary); opacity: 0.4; display: block; margin-bottom: 12px; }
+        .upload-zone p { font-size: 0.88rem; color: var(--text-secondary); }
+        .upload-zone input { display: none; }
+
+        /* Version drawer */
+        .version-drawer {
+            position: fixed; top: 0; right: -420px; bottom: 0;
+            width: 420px;
+            background: var(--bg-card);
+            box-shadow: -8px 0 30px rgba(0,0,0,0.15);
+            z-index: 9999;
+            transition: right 0.3s ease;
+            display: flex; flex-direction: column;
+        }
+        .version-drawer.open { right: 0; }
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 9998;
+            display: none;
+        }
+        .drawer-overlay.open { display: block; }
+        .drawer-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .drawer-body { flex: 1; overflow-y: auto; padding: var(--space-lg); }
+        .version-item {
+            padding: 14px; border: 1px solid rgba(0,0,0,0.06);
+            border-radius: var(--radius-md); margin-bottom: 8px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .version-num {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(108,99,255,0.1); color: var(--primary);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.8rem; flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        if (!localStorage.getItem('dentaflow_jwt')) { window.location.href = '/login.html'; }
+    </script>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-content">
+            <header class="top-header">
+                <div class="top-header__left">
+                    <button class="top-header__toggle" id="sidebarToggle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="top-header__breadcrumb">Clinical / <span>Documents</span></div>
+                </div>
+                <div class="top-header__right">
+                    <div class="top-header__search">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" placeholder="Search documents..." id="docSearch" oninput="docs.handleSearch(this.value)">
+                    </div>
+                    <div class="header-avatar">DA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-header__title">Document Management</h1>
+                        <p class="page-header__subtitle">Upload, organize, sign, and version clinical documents for all patients.</p>
+                    </div>
+                    <div class="page-header__actions">
+                        <button class="btn btn-primary" onclick="docs.openUploadModal()">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload Document
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Patient selector -->
+                <div class="card" style="padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg);">
+                    <div class="form-row" style="align-items:center;gap:var(--space-md);">
+                        <div class="form-group" style="flex:1;margin:0;">
+                            <label style="font-size:0.82rem;">Select Patient</label>
+                            <select id="docPatient" class="form-control" onchange="docs.loadForPatient(this.value)">
+                                <option value="">-- Select a patient --</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;padding-top:20px;">
+                            <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;">
+                                <input type="checkbox" id="showArchived" onchange="docs.toggleArchived()"> Show archived
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="doc-layout">
+                    <!-- Category Sidebar -->
+                    <div class="doc-sidebar">
+                        <h4>File Types</h4>
+                        <div id="categoryList">
+                            <div class="cat-item active" data-cat="ALL" onclick="docs.filterCategory('ALL')">
+                                <i class="fas fa-layer-group"></i> All Files 
+                                <span class="cat-count" id="catCountAll">0</span>
+                            </div>
+                            <div class="cat-item" data-cat="XRAY" onclick="docs.filterCategory('XRAY')">
+                                <i class="fas fa-x-ray"></i> X-Rays
+                            </div>
+                            <div class="cat-item" data-cat="INTRAORAL_PHOTO" onclick="docs.filterCategory('INTRAORAL_PHOTO')">
+                                <i class="fas fa-camera"></i> Photos
+                            </div>
+                            <div class="cat-item" data-cat="LAB_RESULT" onclick="docs.filterCategory('LAB_RESULT')">
+                                <i class="fas fa-flask"></i> Lab Results
+                            </div>
+                            <div class="cat-item" data-cat="DOCUMENT" onclick="docs.filterCategory('DOCUMENT')">
+                                <i class="fas fa-file"></i> General
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document Grid -->
+                    <div>
+                        <div class="doc-grid" id="docGrid">
+                            <div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--text-tertiary);">
+                                <i class="fas fa-folder-open" style="font-size:3rem;display:block;margin-bottom:16px;opacity:0.2;"></i>
+                                Select a patient to view their documents.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal" style="max-width:560px;">
+            <div class="modal__header">
+                <h2 class="modal__title">Upload Document</h2>
+                <button class="modal__close" onclick="Modal.close('uploadModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal__body">
+                <div class="form-group">
+                    <label>Patient</label>
+                    <select id="uploadPatient" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label>File Category</label>
+                    <select id="uploadCategory" class="form-control">
+                        <option value="DOCUMENT">General Document</option>
+                        <option value="XRAY">X-Ray</option>
+                        <option value="INTRAORAL_PHOTO">Intraoral Photo</option>
+                        <option value="LAB_RESULT">Lab Result</option>
+                        <option value="CONSENT_FORM">Consent Form</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description (Optional)</label>
+                    <input id="uploadDescription" class="form-control" type="text" placeholder="Brief description...">
+                </div>
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('uploadFile').click()">
+                    <input type="file" id="uploadFile" multiple onchange="docs.fileSelected(this)">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Click or drag files here to upload</p>
+                    <p style="font-size:0.78rem;color:var(--text-tertiary);margin-top:4px;" id="uploadFileName">PDF, PNG, JPG, DOCX — Max 10MB (Multiple files supported)</p>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button class="btn btn-secondary" onclick="Modal.close('uploadModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="docs.upload()">Upload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Version History Drawer -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="docs.closeDrawer()"></div>
+    <div class="version-drawer" id="versionDrawer">
+        <div class="drawer-header">
+            <h3 style="margin:0;">Version History</h3>
+            <button class="btn btn-secondary" style="padding:4px 10px;" onclick="docs.closeDrawer()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="versionList">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+
+    <script src="/js/auth-service.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/documents.js"></script>
+    <script>docs.init();</script>
+</body>
+
+</html>
