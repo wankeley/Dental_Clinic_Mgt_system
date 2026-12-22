@@ -39,6 +39,7 @@ public class AppointmentResponseDto {
     private Long waitTimeMinutes;
     
     private boolean hasClinicalNote;
+    private String patientMedicalAlert;
 
     public static AppointmentResponseDto fromEntity(Appointment appointment) {
         return AppointmentResponseDto.builder()
@@ -62,6 +63,7 @@ public class AppointmentResponseDto {
                 .isEmergency(appointment.isEmergency())
                 .emergencyReason(appointment.getEmergencyReason())
                 .hasClinicalNote(false) // Default to false, will be set by service
+                .patientMedicalAlert(PatientResponseDto.buildMedicalAlert(appointment.getPatient()))
                 .build();
     }
 }

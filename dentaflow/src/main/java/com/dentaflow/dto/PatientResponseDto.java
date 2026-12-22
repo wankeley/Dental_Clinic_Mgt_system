@@ -34,6 +34,9 @@ public class PatientResponseDto {
     private String mrn;
     private java.math.BigDecimal creditBalance;
 
+    /** Short summary of allergies / medical conditions, null when none recorded. */
+    private String medicalAlert;
+
     public static PatientResponseDto fromEntity(Patient patient, LocalDate insuranceExpiry, LocalDateTime nextAppt) {
         Integer age = patient.getDateOfBirth() != null 
             ? Period.between(patient.getDateOfBirth(), LocalDate.now()).getYears() 
@@ -69,6 +72,34 @@ public class PatientResponseDto {
                 .referralSource(patient.getReferralSource())
                 .mrn(patient.getMrn())
                 .creditBalance(patient.getCreditBalance())
+                .medicalAlert(buildMedicalAlert(patient))
                 .build();
+    }
+
+    static String buildMedicalAlert(Patient patient) {
+        try {
+            var mh = patient.getMedicalHistory();
+            if (mh == null || mh.isDeleted()) return null;
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            if (mh.getAllergies() != null && !mh.getAllergies().isBlank()) {
+                parts.add("Allergy: " + mh.getAllergies().trim());
+            }
+            if (mh.getConditionFlags() != null && !mh.getConditionFlags().isBlank()) {
+                for (String f : mh.getConditionFlags().split(",")) {
+                    if (!f.isBlank()) parts.add(prettify(f.trim()));
+                }
+            }
+            if (mh.getUnderlyingConditions() != null && !mh.getUnderlyingConditions().isBlank()) {
+                parts.add(mh.getUnderlyingConditions().trim());
+            }
+            return parts.isEmpty() ? null : String.join(" • ", parts);
+        } catch (RuntimeException e) {
+            return null; // never break patient loading because of medical history
+        }
+    }
+
+    private static String prettify(String code) {
+        String s = code.replace('_', ' ').toLowerCase();
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 }

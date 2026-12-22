@@ -79,6 +79,10 @@ public class Patient extends BaseEntity {
     @Builder.Default
     private List<EmergencyContact> emergencyContacts = new ArrayList<>();
 
+    /** When the clinic last sent this patient a recall (check-up) reminder. */
+    @Column(name = "last_recall_reminder_at")
+    private java.time.LocalDateTime lastRecallReminderAt;
+
     public String getFullName() {
         return firstName + " " + lastName;
     }

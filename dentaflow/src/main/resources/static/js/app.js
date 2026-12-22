@@ -1,11 +1,23 @@
 /**
  * DentaFlow — Shell Application Logic
  * Handles sidebar toggle, navigation, mobile menu, shared UI behaviors,
+ * dark mode, global search / Ctrl+K command palette, quick actions,
  * and live notification bell polling.
  */
+// Apply saved theme immediately to avoid white flash
+(function applyInitialTheme() {
+    try {
+        const saved = localStorage.getItem("dentaflow_theme");
+        if (saved === "dark") {
+            document.documentElement.setAttribute("data-theme", "dark");
+        }
+    } catch (_) {}
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
     loadSidebar();
     // loadCopilot(); // Disabled AI floating button for now
+    initHeaderUtilities();
     initNotificationBell();
     // initCrossPageAppointmentDueNotifier(); // Replaced with new persistent notification system
     loadAppointmentNotificationSystem();
@@ -545,3 +557,271 @@ function _escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+
+// ─── Modern Header Utilities: Dark Mode, Quick Actions (+), Ctrl+K Palette ──
+
+function initHeaderUtilities() {
+    const headerRight = document.querySelector(".top-header__right");
+    if (!headerRight || headerRight.dataset.modernInit) return;
+    headerRight.dataset.modernInit = "1";
+
+    // 1. Global Search / Ctrl+K trigger button
+    const searchBtn = document.createElement("button");
+    searchBtn.type = "button";
+    searchBtn.className = "cmdk-trigger";
+    searchBtn.title = "Search patients & pages (Ctrl+K)";
+    searchBtn.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <span class="cmdk-trigger__text">Search…</span>
+        <kbd>Ctrl K</kbd>`;
+    searchBtn.addEventListener("click", () => CommandPalette.open());
+
+    // 2. Quick-Action (+) Menu
+    const qaWrap = document.createElement("div");
+    qaWrap.className = "qa-wrap";
+    qaWrap.innerHTML = `
+        <button type="button" class="qa-btn" id="quickActionBtn" title="Quick Actions">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+        </button>
+        <div class="qa-menu" id="quickActionMenu">
+            <div class="qa-menu__title">Quick Actions</div>
+            <a href="/patients.html?action=new" class="qa-item" data-permission="PATIENT_EDIT"><span>👤</span> Register Patient</a>
+            <a href="/appointments.html" class="qa-item" data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST"><span>📅</span> Book Appointment</a>
+            <a href="/waiting-room.html" class="qa-item" data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST,DENTAL_ASSISTANT"><span>🪑</span> Waiting Room / Walk-In</a>
+            <a href="/recalls.html" class="qa-item" data-any-role="SUPER_ADMIN,CLINIC_ADMIN,RECEPTIONIST,DENTIST"><span>🔔</span> Recall Follow-Ups</a>
+            <a href="/invoice-create.html" class="qa-item" data-permission="BILLING_EDIT"><span>🧾</span> Create Invoice</a>
+        </div>`;
+
+    // 3. Dark Mode Toggle
+    const themeBtn = document.createElement("button");
+    themeBtn.type = "button";
+    themeBtn.className = "header-icon-btn";
+    themeBtn.id = "themeToggleBtn";
+    themeBtn.title = "Toggle Dark Mode";
+    const renderThemeIcon = () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        themeBtn.innerHTML = isDark
+            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
+    };
+    renderThemeIcon();
+    themeBtn.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        if (next === "dark") {
+            document.documentElement.setAttribute("data-theme", "dark");
+        } else {
+            document.documentElement.removeAttribute("data-theme");
+        }
+        try { localStorage.setItem("dentaflow_theme", next); } catch (_) {}
+        renderThemeIcon();
+    });
+
+    headerRight.insertBefore(themeBtn, headerRight.firstChild);
+    headerRight.insertBefore(qaWrap, headerRight.firstChild);
+    headerRight.insertBefore(searchBtn, headerRight.firstChild);
+
+    // Wire Quick Action dropdown
+    const qaBtn = qaWrap.querySelector("#quickActionBtn");
+    const qaMenu = qaWrap.querySelector("#quickActionMenu");
+    qaBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.authService) window.authService.applyPermissionFilters();
+        qaMenu.classList.toggle("open");
+    });
+    document.addEventListener("click", () => qaMenu.classList.remove("open"));
+
+    // Keyboard shortcuts: Ctrl+K / Cmd+K opens Command Palette
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            CommandPalette.toggle();
+        }
+    });
+}
+
+const CommandPalette = (() => {
+    const NAV_ITEMS = [
+        { label: "Dashboard", url: "/index.html", icon: "🏠", sub: "Home overview" },
+        { label: "Patients", url: "/patients.html", icon: "👥", sub: "Search & register patients", perm: "PATIENT_VIEW" },
+        { label: "Appointments", url: "/appointments.html", icon: "📅", sub: "Calendar & scheduling", roles: ["SUPER_ADMIN", "CLINIC_ADMIN", "RECEPTIONIST"] },
+        { label: "Waiting Room", url: "/waiting-room.html", icon: "🪑", sub: "Live queue & walk-ins", roles: ["SUPER_ADMIN", "CLINIC_ADMIN", "RECEPTIONIST", "DENTAL_ASSISTANT"] },
+        { label: "Recall List", url: "/recalls.html", icon: "🔔", sub: "Patients due for 6-month check-up", roles: ["SUPER_ADMIN", "CLINIC_ADMIN", "RECEPTIONIST", "DENTIST"] },
+        { label: "Clinical Notes", url: "/clinical-notes.html", icon: "📝", sub: "Clinical documentation", perm: "CLINICAL_VIEW" },
+        { label: "Visit Summaries", url: "/visit-summary.html", icon: "📋", sub: "After-visit summaries", perm: "VISIT_SUMMARY_VIEW" },
+        { label: "Documents", url: "/documents.html", icon: "📁", sub: "X-rays & attachments", perm: "DOCUMENT_VIEW" },
+        { label: "Billing & Payments", url: "/billing.html", icon: "💳", sub: "Invoices & receipts", roles: ["SUPER_ADMIN", "CLINIC_ADMIN"] },
+        { label: "Invoices", url: "/billing-receptionist.html", icon: "🧾", sub: "Receptionist billing", roles: ["RECEPTIONIST"] },
+        { label: "Inventory", url: "/inventory.html", icon: "📦", sub: "Supplies & stock levels", perm: "INVENTORY_VIEW" },
+        { label: "Analytics & AI", url: "/analytics.html", icon: "📊", sub: "Clinic KPIs & insights", perm: "REPORT_VIEW" },
+        { label: "Settings", url: "/settings.html", icon: "⚙️", sub: "Clinic configuration & users", roles: ["SUPER_ADMIN", "CLINIC_ADMIN"] },
+    ];
+
+    let overlay = null;
+    let input = null;
+    let resultsEl = null;
+    let activeIdx = 0;
+    let flatItems = [];
+    let searchTimer = null;
+
+    function build() {
+        if (overlay) return;
+        overlay = document.createElement("div");
+        overlay.className = "cmdk-overlay";
+        overlay.innerHTML = `
+        <div class="cmdk-dialog" role="dialog" aria-label="Command Palette">
+            <div class="cmdk-input-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="cmdkInput" type="text" placeholder="Search patients by name, phone, MRN — or jump to a page…" autocomplete="off" />
+                <kbd>ESC</kbd>
+            </div>
+            <div class="cmdk-results" id="cmdkResults"></div>
+            <div class="cmdk-footer">
+                <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+                <span><kbd>↵</kbd> Open</span>
+                <span><kbd>ESC</kbd> Close</span>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        input = overlay.querySelector("#cmdkInput");
+        resultsEl = overlay.querySelector("#cmdkResults");
+
+        overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) close();
+        });
+        input.addEventListener("input", () => {
+            activeIdx = 0;
+            clearTimeout(searchTimer);
+            const q = input.value.trim();
+            renderResults(q, []);
+            if (q.length >= 2) {
+                searchTimer = setTimeout(() => searchPatients(q), 180);
+            }
+        });
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") { close(); return; }
+            if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+            else if (e.key === "Enter" && flatItems[activeIdx]) {
+                e.preventDefault();
+                window.location.href = flatItems[activeIdx].url;
+            }
+        });
+    }
+
+    function allowedNav() {
+        const auth = window.authService;
+        return NAV_ITEMS.filter((item) => {
+            if (!auth) return true;
+            if (item.perm && !auth.hasPermission(item.perm) && !auth.isSuperAdmin()) return false;
+            if (item.roles && !auth.hasAnyRole(...item.roles)) return false;
+            return true;
+        });
+    }
+
+    async function searchPatients(q) {
+        try {
+            const data = await API.get(`/patients?keyword=${encodeURIComponent(q)}&size=6&page=0`, { silent: true });
+            const patients = (data && data.content) || [];
+            if (input && input.value.trim() === q) {
+                renderResults(q, patients);
+            }
+        } catch (_) { /* silent */ }
+    }
+
+    function renderResults(q, patients) {
+        const lower = q.toLowerCase();
+        const pages = allowedNav().filter((n) => !lower || n.label.toLowerCase().includes(lower) || n.sub.toLowerCase().includes(lower));
+        flatItems = [];
+        let html = "";
+
+        if (patients.length) {
+            html += `<div class="cmdk-group">Patients</div>`;
+            patients.forEach((p) => {
+                const idx = flatItems.length;
+                const name = `${p.firstName || ""} ${p.lastName || ""}`.trim();
+                const url = `/patient-detail.html?id=${p.id}`;
+                flatItems.push({ url });
+                html += `
+                <a href="${url}" class="cmdk-item ${idx === activeIdx ? "active" : ""}" data-idx="${idx}">
+                    <span class="cmdk-item__icon">👤</span>
+                    <div class="cmdk-item__main">
+                        <div class="cmdk-item__title">
+                            ${_escapeHtml(name)}
+                            ${p.mrn ? `<span class="cmdk-mrn">${_escapeHtml(p.mrn)}</span>` : ""}
+                            ${p.medicalAlert ? `<span class="badge badge-danger" style="font-size:0.65rem;padding:1px 5px;">⚠ Alert</span>` : ""}
+                        </div>
+                        <div class="cmdk-item__sub">${_escapeHtml(p.phone || "")}${p.email ? " · " + _escapeHtml(p.email) : ""}</div>
+                    </div>
+                </a>`;
+            });
+        }
+
+        if (pages.length) {
+            html += `<div class="cmdk-group">Pages</div>`;
+            pages.slice(0, 8).forEach((n) => {
+                const idx = flatItems.length;
+                flatItems.push({ url: n.url });
+                html += `
+                <a href="${n.url}" class="cmdk-item ${idx === activeIdx ? "active" : ""}" data-idx="${idx}">
+                    <span class="cmdk-item__icon">${n.icon}</span>
+                    <div class="cmdk-item__main">
+                        <div class="cmdk-item__title">${_escapeHtml(n.label)}</div>
+                        <div class="cmdk-item__sub">${_escapeHtml(n.sub)}</div>
+                    </div>
+                </a>`;
+            });
+        }
+
+        if (!flatItems.length) {
+            html = `<div class="cmdk-empty">No matching patients or pages for "${_escapeHtml(q)}"</div>`;
+        }
+        resultsEl.innerHTML = html;
+        resultsEl.querySelectorAll(".cmdk-item").forEach((el) => {
+            el.addEventListener("mouseenter", () => {
+                activeIdx = Number(el.dataset.idx);
+                updateActive();
+            });
+        });
+    }
+
+    function move(delta) {
+        if (!flatItems.length) return;
+        activeIdx = (activeIdx + delta + flatItems.length) % flatItems.length;
+        updateActive();
+    }
+
+    function updateActive() {
+        resultsEl.querySelectorAll(".cmdk-item").forEach((el) => {
+            const on = Number(el.dataset.idx) === activeIdx;
+            el.classList.toggle("active", on);
+            if (on) el.scrollIntoView({ block: "nearest" });
+        });
+    }
+
+    function open() {
+        build();
+        overlay.classList.add("open");
+        input.value = "";
+        activeIdx = 0;
+        renderResults("", []);
+        setTimeout(() => input.focus(), 20);
+    }
+
+    function close() {
+        if (overlay) overlay.classList.remove("open");
+    }
+
+    function toggle() {
+        if (overlay && overlay.classList.contains("open")) close();
+        else open();
+    }
+
+    return { open, close, toggle };
+})();
+window.CommandPalette = CommandPalette;

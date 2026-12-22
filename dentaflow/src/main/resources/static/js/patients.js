@@ -8,6 +8,9 @@ const PatientPage = (() => {
 
             document.addEventListener("DOMContentLoaded", () => {
                 loadPatients();
+                if (new URLSearchParams(window.location.search).get("action") === "new") {
+                    setTimeout(() => Modal.open("addPatientModal"), 200);
+                }
                 const searchInput = document.getElementById("patientSearchInput");
                 if (searchInput) {
                     searchInput.addEventListener(
@@ -123,7 +126,7 @@ const PatientPage = (() => {
                     <div class="user-cell">
                         <div class="user-cell__avatar">${Utils.getInitials(p.firstName + " " + p.lastName)}</div>
                         <div class="user-cell__info">
-                            <span class="user-cell__name">${Utils.escapeHtml(p.firstName)} ${Utils.escapeHtml(p.lastName)}</span>
+                            <span class="user-cell__name">${Utils.escapeHtml(p.firstName)} ${Utils.escapeHtml(p.lastName)}${p.medicalAlert ? ` <span class="badge badge-danger" style="font-size:0.68rem;padding:2px 6px;vertical-align:middle;" title="${Utils.escapeHtml(p.medicalAlert)}"><i class="fa-solid fa-triangle-exclamation"></i> Alert</span>` : ""}</span>
                             <span class="user-cell__email">${Utils.escapeHtml(p.email || "—")}</span>
                         </div>
                     </div>

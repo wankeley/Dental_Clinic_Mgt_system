@@ -3225,3 +3225,484 @@ textarea.form-control {
 .appt-alert-notes .alert-icon {
     color: #22c55e;
 }
+
+
+/* ============================================
+   Modern Enhancements: Odontogram, Treatment Plans,
+   Medical Alerts, Ctrl+K Palette, Quick Actions & Dark Mode
+   ============================================ */
+
+/* ── Header Utilities: Search Trigger & Quick Actions ── */
+.cmdk-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    transition: all var(--transition-fast);
+    margin-right: 4px;
+}
+.cmdk-trigger:hover {
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+.cmdk-trigger kbd {
+    font-family: inherit;
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: var(--text-secondary);
+}
+@media (max-width: 640px) {
+    .cmdk-trigger__text, .cmdk-trigger kbd { display: none; }
+    .cmdk-trigger { padding: 7px 9px; }
+}
+
+.qa-wrap { position: relative; margin-right: 4px; }
+.qa-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-full);
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px var(--primary-glow);
+    transition: transform var(--transition-fast), background var(--transition-fast);
+}
+.qa-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+.qa-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 220px;
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    padding: 6px;
+    z-index: 1200;
+}
+.qa-menu.open { display: block; }
+.qa-menu__title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    padding: 6px 10px 4px;
+}
+.qa-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+.qa-item:hover { background: var(--primary-ghost); color: var(--primary); }
+
+/* ── Ctrl+K Command Palette ── */
+.cmdk-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 2500;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 12vh;
+}
+.cmdk-overlay.open { display: flex; }
+.cmdk-dialog {
+    width: min(580px, 92vw);
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    overflow: hidden;
+}
+.cmdk-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    color: var(--text-secondary);
+}
+.cmdk-input-wrap input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+.cmdk-input-wrap kbd, .cmdk-footer kbd {
+    font-family: inherit;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--bg-input);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: var(--text-secondary);
+}
+.cmdk-results { max-height: 360px; overflow-y: auto; padding: 6px; }
+.cmdk-group {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    padding: 8px 10px 4px;
+}
+.cmdk-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    transition: background var(--transition-fast);
+}
+.cmdk-item.active, .cmdk-item:hover { background: var(--primary-ghost); color: var(--primary); }
+.cmdk-item__icon { font-size: 1.1rem; width: 24px; text-align: center; flex-shrink: 0; }
+.cmdk-item__main { flex: 1; min-width: 0; }
+.cmdk-item__title { font-weight: 600; font-size: 0.88rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cmdk-item__sub { font-size: 0.76rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmdk-mrn {
+    font-family: monospace;
+    font-size: 0.72rem;
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.cmdk-empty { padding: 28px 16px; text-align: center; color: var(--text-secondary); font-size: 0.88rem; }
+.cmdk-footer {
+    display: flex;
+    gap: 14px;
+    padding: 8px 14px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    background: var(--bg-input);
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+/* ── Medical Alert Banner ── */
+.med-alert {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    border: 1px solid transparent;
+}
+.med-alert--danger {
+    background: rgba(239, 68, 68, 0.09);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #991b1b;
+}
+.med-alert--info {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.3);
+    color: var(--text-primary);
+}
+.med-alert--clear {
+    background: var(--bg-card);
+    border-color: rgba(0, 0, 0, 0.08);
+    align-items: center;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+.med-alert__main { display: flex; align-items: center; gap: 10px; }
+.med-alert__body { flex: 1; min-width: 0; }
+.med-alert__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+.med-alert__flags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.med-flag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: #ef4444;
+    color: #fff;
+}
+.med-flag--blood { background: #1d4ed8; }
+.med-alert__details {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+.ma-flags-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+.ma-flag-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: var(--bg-input);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+.ma-flag-opt:has(input:checked) {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+    font-weight: 600;
+}
+
+/* ── Interactive Tooth Chart (Odontogram) ── */
+.odo-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-lg);
+    align-items: start;
+}
+@media (max-width: 1100px) {
+    .odo-layout { grid-template-columns: 1fr; }
+}
+.odo-hint, .odo-muted { font-size: 0.8rem; color: var(--text-secondary); }
+.odo-toolbar { display: flex; align-items: center; gap: 8px; }
+.odo-seg {
+    display: inline-flex;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+.odo-seg button {
+    padding: 5px 12px;
+    border: none;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.odo-seg button.active { background: var(--primary); color: #fff; }
+.odo-jaw-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    margin: 6px 0;
+}
+.odo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px 2px;
+}
+.odo-half { display: flex; gap: 3px; }
+.odo-midline { width: 2px; height: 58px; background: rgba(108, 99, 255, 0.35); border-radius: 2px; flex-shrink: 0; }
+.odo-divider { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 10px 0; }
+.odo-tooth {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 3px;
+    border-radius: var(--radius-sm);
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    transition: all var(--transition-fast);
+    min-width: 42px;
+}
+.odo-tooth:hover { background: var(--primary-ghost); }
+.odo-tooth.selected {
+    border-color: var(--primary);
+    background: var(--primary-ghost);
+    box-shadow: 0 0 0 2px var(--primary-glow);
+}
+.odo-num { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); }
+.odo-svg { width: 34px; height: 34px; display: block; }
+.odo-svg.is-missing { opacity: 0.45; }
+.odo-chips { display: flex; gap: 2px; min-height: 14px; flex-wrap: wrap; justify-content: center; }
+.odo-chip {
+    font-size: 0.56rem;
+    font-weight: 700;
+    color: #fff;
+    padding: 1px 3px;
+    border-radius: 3px;
+    line-height: 1.1;
+}
+.odo-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.odo-legend__item { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-secondary); }
+.odo-legend__item i, .odo-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+.odo-panel__label { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.odo-panel__label:first-child { margin-top: 0; }
+.odo-selected { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; align-items: center; }
+.odo-sel-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+}
+.odo-sel-tag button { background: none; border: none; color: #fff; font-size: 0.9rem; line-height: 1; padding: 0 2px; }
+.odo-conditions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.odo-cond {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 0.76rem;
+    text-align: left;
+    transition: all var(--transition-fast);
+}
+.odo-cond i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+.odo-cond.active { border-color: var(--c); background: var(--primary-ghost); font-weight: 700; }
+.odo-surfaces { display: flex; gap: 6px; }
+.odo-surfaces button {
+    width: 36px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 0.82rem;
+}
+.odo-surfaces button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.odo-row-hl { background: var(--primary-ghost) !important; }
+
+/* ── Treatment Plans ── */
+.tp-summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 14px;
+    background: var(--bg-input);
+    border-radius: var(--radius-md);
+    margin-bottom: 14px;
+}
+.tp-metric span { display: block; font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.tp-metric strong { font-size: 1.05rem; color: var(--text-primary); }
+.tp-progress-wrap { flex: 1; min-width: 140px; }
+.tp-progress { height: 8px; border-radius: var(--radius-full); background: rgba(0, 0, 0, 0.08); overflow: hidden; }
+.tp-progress__fill { height: 100%; background: var(--success); border-radius: var(--radius-full); transition: width var(--transition-base); }
+.tp-phase { margin-bottom: 14px; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--radius-md); overflow: hidden; }
+.tp-phase:last-child { margin-bottom: 0; }
+.tp-phase__head {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: var(--primary-ghost);
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: var(--primary);
+}
+
+/* ── Dark Mode Theme ── */
+html[data-theme="dark"] {
+    --bg-body: #0f172a;
+    --bg-card: #1e293b;
+    --bg-card-hover: #263449;
+    --bg-input: #0f172a;
+    --bg-sidebar: #0b1e3d;
+    --bg-sidebar-hover: #122d57;
+    --bg-sidebar-active: #1a3f78;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-tertiary: #64748b;
+    --primary-ghost: rgba(108, 99, 255, 0.16);
+    --odo-surface: #1e293b;
+    --odo-stroke: #64748b;
+    --border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme="dark"] .top-header,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .profile-header,
+html[data-theme="dark"] .cmdk-dialog,
+html[data-theme="dark"] .qa-menu {
+    background: var(--bg-card);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="dark"] .data-table th {
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .data-table td {
+    border-color: rgba(255, 255, 255, 0.06);
+}
+html[data-theme="dark"] .data-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+html[data-theme="dark"] .btn-secondary {
+    background: #334155;
+    color: #f1f5f9;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] .btn-secondary:hover { background: #475569; }
+html[data-theme="dark"] .med-alert--danger {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+}
+html[data-theme="dark"] .cmdk-trigger,
+html[data-theme="dark"] .odo-cond,
+html[data-theme="dark"] .odo-surfaces button,
+html[data-theme="dark"] .ma-flag-opt,
+html[data-theme="dark"] .tp-phase {
+    border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] .odo-divider { background: rgba(255, 255, 255, 0.1); }

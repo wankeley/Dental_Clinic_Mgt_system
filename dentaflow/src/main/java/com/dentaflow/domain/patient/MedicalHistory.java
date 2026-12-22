@@ -25,4 +25,11 @@ public class MedicalHistory extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String currentMedications;
+
+    /** Comma-separated quick flags, e.g. "HYPERTENSION,DIABETES,SICKLE_CELL". */
+    @Column(name = "condition_flags", length = 500)
+    private String conditionFlags;
+
+    @Column(name = "blood_group", length = 10)
+    private String bloodGroup;
 }

@@ -328,6 +328,7 @@ const ApptPage = (() => {
                 ${emergencyHighlight}
                 ${priorityDot}
                 <span class="cal-patient-name">${Utils.escapeHtml(appt.patientName)}</span>
+                ${appt.patientMedicalAlert ? `<span title="Medical Alert: ${Utils.escapeHtml(appt.patientMedicalAlert)}" style="background:#ef4444;color:#fff;border-radius:4px;padding:0 4px;font-size:0.58rem;font-weight:700;flex-shrink:0;"><i class="fa-solid fa-triangle-exclamation"></i></span>` : ""}
                 ${xRayBadge}
                 ${clinicalNoteIndicator}
             </div>
@@ -710,6 +711,15 @@ const ApptPage = (() => {
 
       content.innerHTML = `
         <div class="appt-detail-modern">
+          ${appt.patientMedicalAlert ? `
+          <div class="med-alert med-alert--danger" style="margin-bottom:12px;padding:10px 12px;">
+            <div class="med-alert__body">
+              <div class="med-alert__title" style="font-size:0.82rem;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>MEDICAL ALERT: ${Utils.escapeHtml(appt.patientMedicalAlert)}</span>
+              </div>
+            </div>
+          </div>` : ""}
           <!-- Patient Header -->
           <div class="appt-detail-header">
             <div class="patient-avatar-large">${initials}</div>

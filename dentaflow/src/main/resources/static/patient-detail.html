@@ -115,10 +115,21 @@
                     </div>
                 </div>
 
+                <!-- Medical Alert Banner (Allergies, Conditions, Medications) -->
+                <div id="medicalAlertBanner" style="display:none; margin-bottom: var(--space-md);"></div>
+
                 <!-- Tabs -->
                 <div class="tabs" id="patientTabs">
                     <button class="tab-btn active" data-tab="tab-overview">
                         Overview
+                    </button>
+                    <button class="tab-btn" data-tab="tab-dental-chart"
+                        data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST,DENTAL_ASSISTANT">
+                        <i class="fa-solid fa-tooth" style="margin-right:4px;"></i>Tooth Chart
+                    </button>
+                    <button class="tab-btn" data-tab="tab-treatment-plans"
+                        data-any-role="SUPER_ADMIN,CLINIC_ADMIN,DENTIST,RECEPTIONIST">
+                        <i class="fa-solid fa-clipboard-list" style="margin-right:4px;"></i>Treatment Plans
                     </button>
                     <button class="tab-btn" data-tab="tab-appointments">
                         Appointments
@@ -216,6 +227,16 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Tab: Tooth Chart (Odontogram) -->
+                <div class="tab-content" id="tab-dental-chart">
+                    <div id="dentalChartRoot"></div>
+                </div>
+
+                <!-- Tab: Treatment Plans -->
+                <div class="tab-content" id="tab-treatment-plans">
+                    <div id="treatmentPlansRoot"></div>
                 </div>
 
                 <!-- Tab: Appointments -->
@@ -681,6 +702,9 @@ Treatment Done:</div>
     <script src="/js/api.js"></script>
     <script src="/js/currency.js"></script>
     <script src="/js/app.js"></script>
+    <script src="/js/medical-alerts.js"></script>
+    <script src="/js/dental-chart.js"></script>
+    <script src="/js/treatment-plans.js"></script>
     <script src="/js/patient-clinical.js"></script>
     <script src="/js/patient-billing.js"></script>
     <script src="/js/patient-detail.js"></script>

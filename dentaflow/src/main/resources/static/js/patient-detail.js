@@ -34,8 +34,16 @@ const PatientDetail = (() => {
         loadPatientAppointments();
         checkActiveTreatment();
 
+        if (window.MedicalAlerts) MedicalAlerts.init(patientId);
+        if (window.DentalChart) DentalChart.init(patientId);
+        if (window.TreatmentPlans) TreatmentPlans.init(patientId);
         if (window.PatientClinical) PatientClinical.init(patientId);
         if (window.PatientBilling) PatientBilling.init(patientId);
+
+        const initialTab = new URLSearchParams(window.location.search).get("tab");
+        if (initialTab && document.getElementById(initialTab)) {
+            switchTab(initialTab);
+        }
     });
 
     function initTabs() {
@@ -52,6 +60,12 @@ const PatientDetail = (() => {
             pane.classList.toggle("active", pane.id === tabId);
         });
 
+        if (tabId === "tab-dental-chart" && window.DentalChart) {
+            DentalChart.load();
+        }
+        if (tabId === "tab-treatment-plans" && window.TreatmentPlans) {
+            TreatmentPlans.load();
+        }
         if (tabId === "tab-clinical-notes" && !clinicalNotesLoaded) {
             clinicalNotesLoaded = true;
             loadClinicalNotes();
@@ -697,6 +711,7 @@ const PatientDetail = (() => {
         submitQuickWalkInFromPatient,
         openEditNote,
         updateClinicalNote,
+        switchTab,
     };
 })();
 
